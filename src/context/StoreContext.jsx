@@ -1,0 +1,426 @@
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  COUPONS,
+  INITIAL_ADDRESSES,
+  INITIAL_ORDERS,
+  PRODUCTS,
+} from '../data/products';
+
+const StoreContext = createContext(null);
+
+const STORAGE_KEY = 'oddawurld_store_v1';
+
+const loadSavedState = () => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+};
+
+export function StoreProvider({ children }) {
+  const saved = useMemo(() => loadSavedState(), []);
+
+  const [products, setProducts] = useState(saved?.products || PRODUCTS);
+  const [cart, setCart] = useState(saved?.cart || []);
+  const [savedForLater, setSavedForLater] = useState(saved?.savedForLater || []);
+  const [wishlist, setWishlist] = useState(saved?.wishlist || ['odda-pulse-anc-pro']);
+  const [compareIds, setCompareIds] = useState(saved?.compareIds || []);
+  const [addresses, setAddresses] = useState(saved?.addresses || INITIAL_ADDRESSES);
+  const [orders, setOrders] = useState(saved?.orders || INITIAL_ORDERS);
+  const [couponCode, setCouponCode] = useState(saved?.couponCode || '');
+  const [user, setUser] = useState(
+    saved?.user || {
+      name: 'Shahabuddin Shaikh',
+      email: 'shahabuddin@oddawurld.in',
+      phone: '+91 98765 43210',
+      isSignedIn: true,
+      superCoins: 420,
+    }
+  );
+  const [pincode, setPincode] = useState(saved?.pincode || '380009');
+  const [toasts, setToasts] = useState([]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          products,
+          cart,
+          savedForLater,
+          wishlist,
+          compareIds,
+          addresses,
+          orders,
+          couponCode,
+          user,
+          pincode,
+        })
+      );
+    } catch {
+      // Ignore quota errors
+    }
+  }, [
+    products,
+    cart,
+    savedForLater,
+    wishlist,
+    compareIds,
+    addresses,
+    orders,
+    couponCode,
+    user,
+    pincode,
+  ]);
+
+  const showToast = (message, type = 'success') => {
+    const id = `${Date.now()}-${Math.random()}`;
+    setToasts((prev) => [...prev.slice(-2), { id, message, type }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3000);
+  };
+
+  const addToCart = (product, options = {}) => {
+    const color = options.color || product.colors?.[0]?.name || 'Standard';
+    const variant = options.variant || product.variants?.[0]?.label || 'Standard';
+    const delta =
+      product.variants?.find((v) => v.label === variant)?.delta || 0;
+    const unitPrice = product.price + delta;
+    const unitMrp = product.mrp + delta;
+    const key = `${product.id}__${color}__${variant}`;
+    const qtyToAdd = options.qty || 1;
+
+    setCart((prev) => {
+      const existing = prev.find((item) => item.key === key);
+      if (existing) {
+        return prev.map((item) =>
+          item.key === key
+            ? { ...item, qty: Math.min(10, item.qty + qtyToAdd) }
+            : item
+        );
+      }
+      return [
+        ...prev,
+        {
+          key,
+          productId: product.id,
+          name: product.name,
+          shortName: product.shortName,
+          image: product.images[0],
+          color,
+          variant,
+          price: unitPrice,
+          mrp: unitMrp,
+          qty: qtyToAdd,
+          superCoins: product.superCoins,
+        },
+      ];
+    });
+    if (!options.silent) {
+      showToast(`${product.shortName} added to cart`);
+    }
+  };
+
+  const updateCartQty = (key, delta) => {
+    setCart((prev) =>
+      prev
+        .map((item) =>
+          item.key === key
+            ? { ...item, qty: Math.min(10, Math.max(0, item.qty + delta)) }
+            : item
+        )
+        .filter((item) => item.qty > 0)
+    );
+  };
+
+  const removeFromCart = (key) => {
+    setCart((prev) => prev.filter((item) => item.key !== key));
+    showToast('Removed from cart', 'info');
+  };
+
+  const moveToSavedForLater = (key) => {
+    const target = cart.find((item) => item.key === key);
+    if (!target) return;
+    setCart((prev) => prev.filter((item) => item.key !== key));
+    setSavedForLater((prev) =>
+      prev.some((i) => i.key === key) ? prev : [...prev, target]
+    );
+    showToast('Saved for later');
+  };
+
+  const moveSavedToCart = (key) => {
+    const target = savedForLater.find((item) => item.key === key);
+    if (!target) return;
+    setSavedForLater((prev) => prev.filter((item) => item.key !== key));
+    setCart((prev) =>
+      prev.some((i) => i.key === key) ? prev : [...prev, target]
+    );
+    showToast('Moved back to cart');
+  };
+
+  const removeSaved = (key) => {
+    setSavedForLater((prev) => prev.filter((item) => item.key !== key));
+  };
+
+  const toggleWishlist = (productId) => {
+    const product = products.find((p) => p.id === productId);
+    setWishlist((prev) => {
+      if (prev.includes(productId)) {
+        showToast(`Removed ${product?.shortName || 'item'} from wishlist`, 'info');
+        return prev.filter((id) => id !== productId);
+      }
+      showToast(`Saved ${product?.shortName || 'item'} to wishlist`);
+      return [...prev, productId];
+    });
+  };
+
+  const toggleCompare = (productId) => {
+    setCompareIds((prev) => {
+      if (prev.includes(productId)) {
+        return prev.filter((id) => id !== productId);
+      }
+      if (prev.length >= 3) {
+        showToast('Compare up to 3 products at a time', 'info');
+        return prev;
+      }
+      showToast('Added to compare list');
+      return [...prev, productId];
+    });
+  };
+
+  const clearCompare = () => setCompareIds([]);
+
+  const applyCoupon = (rawCode) => {
+    const code = rawCode.trim().toUpperCase();
+    const coupon = COUPONS[code];
+    if (!coupon) {
+      return { ok: false, message: 'Invalid coupon code. Try ODDA10 or FIRSTBUY' };
+    }
+    const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+    if (subtotal < coupon.minOrder) {
+      return {
+        ok: false,
+        message: `Add items worth ₹${(coupon.minOrder - subtotal).toLocaleString('en-IN')} more to use ${code}`,
+      };
+    }
+    setCouponCode(code);
+    showToast(`Coupon ${code} applied!`);
+    return { ok: true, message: `${code} applied: ${coupon.label}` };
+  };
+
+  const removeCoupon = () => {
+    setCouponCode('');
+    showToast('Coupon removed', 'info');
+  };
+
+  const cartSummary = useMemo(() => {
+    const totalItems = cart.reduce((sum, i) => sum + i.qty, 0);
+    const totalMrp = cart.reduce((sum, i) => sum + i.mrp * i.qty, 0);
+    const subtotal = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+    const productDiscount = Math.max(0, totalMrp - subtotal);
+    const activeCoupon = couponCode ? COUPONS[couponCode] : null;
+    let couponDiscount = 0;
+    if (activeCoupon && subtotal >= activeCoupon.minOrder) {
+      couponDiscount =
+        activeCoupon.type === 'percent'
+          ? Math.min(
+              activeCoupon.maxDiscount,
+              Math.round((subtotal * activeCoupon.value) / 100)
+            )
+          : activeCoupon.value;
+    }
+    const deliveryFee = subtotal === 0 || subtotal >= 999 ? 0 : 79;
+    const total = Math.max(0, subtotal - couponDiscount + deliveryFee);
+    const superCoinsEarned = cart.reduce(
+      (sum, i) => sum + (i.superCoins || 50) * i.qty,
+      0
+    );
+    return {
+      totalItems,
+      totalMrp,
+      subtotal,
+      productDiscount,
+      couponDiscount,
+      activeCoupon: couponDiscount > 0 ? activeCoupon : null,
+      deliveryFee,
+      total,
+      totalSavings: productDiscount + couponDiscount + (subtotal >= 999 ? 79 : 0),
+      superCoinsEarned,
+    };
+  }, [cart, couponCode]);
+
+  const addAddress = (addr) => {
+    const newAddr = {
+      ...addr,
+      id: `addr-${Date.now()}`,
+      isDefault: addresses.length === 0,
+    };
+    setAddresses((prev) => [newAddr, ...prev]);
+    showToast('Delivery address saved');
+    return newAddr;
+  };
+
+  const placeOrder = ({ address, paymentMethod, directItem = null }) => {
+    const items = directItem ? [directItem] : cart;
+    if (!items.length) return null;
+
+    const total = directItem
+      ? directItem.price * directItem.qty
+      : cartSummary.total;
+    const savings = directItem
+      ? (directItem.mrp - directItem.price) * directItem.qty
+      : cartSummary.totalSavings;
+    const coins = directItem
+      ? (directItem.superCoins || 80) * directItem.qty
+      : cartSummary.superCoinsEarned;
+
+    const deliveryDate = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+    const order = {
+      id: `ODDA-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+      date: new Date().toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      }),
+      status: 'Order Placed',
+      stepIndex: 0,
+      paymentMethod,
+      estimatedDelivery: deliveryDate.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      }),
+      address,
+      items: items.map((i) => ({
+        productId: i.productId,
+        name: i.name,
+        image: i.image,
+        color: i.color,
+        variant: i.variant,
+        qty: i.qty,
+        price: i.price,
+      })),
+      total,
+      savings,
+      coupon: directItem ? null : couponCode || null,
+    };
+
+    setOrders((prev) => [order, ...prev]);
+    setUser((prev) => ({
+      ...prev,
+      superCoins: prev.superCoins + coins,
+    }));
+    if (!directItem) {
+      setCart([]);
+      setCouponCode('');
+    }
+    showToast(`Order ${order.id} placed! +${coins} SuperCoins`);
+    return order;
+  };
+
+  const cancelOrder = (orderId) => {
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.id === orderId ? { ...o, status: 'Cancelled', stepIndex: -1 } : o
+      )
+    );
+    showToast(`Order ${orderId} cancelled`, 'info');
+  };
+
+  const advanceOrderStatus = (orderId) => {
+    const stages = [
+      'Order Placed',
+      'Packed',
+      'Shipped',
+      'Out for Delivery',
+      'Delivered',
+    ];
+    setOrders((prev) =>
+      prev.map((o) => {
+        if (o.id !== orderId || o.stepIndex < 0 || o.stepIndex >= 4) return o;
+        const nextIdx = o.stepIndex + 1;
+        return { ...o, stepIndex: nextIdx, status: stages[nextIdx] };
+      })
+    );
+    showToast('Tracking status updated!');
+  };
+
+  const addReview = (productId, review) => {
+    setProducts((prev) =>
+      prev.map((p) => {
+        if (p.id !== productId) return p;
+        const newReview = {
+          id: `rev-${Date.now()}`,
+          date: new Date().toLocaleDateString('en-GB', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+          }),
+          verified: true,
+          ...review,
+        };
+        const updatedReviews = [newReview, ...(p.reviews || [])];
+        const avg =
+          (p.rating * p.reviewCount + Number(review.rating)) /
+          (p.reviewCount + 1);
+        return {
+          ...p,
+          reviews: updatedReviews,
+          reviewCount: p.reviewCount + 1,
+          rating: Math.round(avg * 10) / 10,
+        };
+      })
+    );
+    showToast('Thanks! Your review is live.');
+  };
+
+  return (
+    <StoreContext.Provider
+      value={{
+        products,
+        cart,
+        savedForLater,
+        wishlist,
+        compareIds,
+        addresses,
+        orders,
+        couponCode,
+        user,
+        setUser,
+        pincode,
+        setPincode,
+        toasts,
+        showToast,
+        addToCart,
+        updateCartQty,
+        removeFromCart,
+        moveToSavedForLater,
+        moveSavedToCart,
+        removeSaved,
+        toggleWishlist,
+        toggleCompare,
+        clearCompare,
+        applyCoupon,
+        removeCoupon,
+        cartSummary,
+        addAddress,
+        placeOrder,
+        cancelOrder,
+        advanceOrderStatus,
+        addReview,
+      }}
+    >
+      {children}
+    </StoreContext.Provider>
+  );
+}
+
+export const useStore = () => {
+  const ctx = useContext(StoreContext);
+  if (!ctx) throw new Error('useStore must be used inside StoreProvider');
+  return ctx;
+};

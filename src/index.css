@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-script: "Yellowtail", "Caveat", cursive;
+  --color-emerald-deep: #061812;
+  --color-emerald-surface: #0b241c;
+  --color-emerald-card: #0f2c22;
+  --color-emerald-border: #1d4335;
+  --color-lime-glow: #c7f464;
+  --color-lime-bright: #d4fb79;
+}
+
+@layer base {
+  html {
+    background-color: #061812;
+    color: #f4f9f6;
+    font-family: "Inter", system-ui, sans-serif;
+  }
+
+  body {
+    overflow-x: hidden;
+    background:
+      radial-gradient(circle at 75% 12%, rgba(199, 244, 100, 0.10), transparent 36%),
+      radial-gradient(circle at 12% 35%, rgba(28, 92, 65, 0.28), transparent 42%),
+      radial-gradient(circle at 85% 70%, rgba(199, 244, 100, 0.06), transparent 35%),
+      linear-gradient(180deg, #071b14 0%, #061812 45%, #04120d 100%);
+    min-height: 100vh;
+  }
+}
+
+.font-display {
+  font-family: "Outfit", system-ui, sans-serif;
+}
+
+.font-script {
+  font-family: "Yellowtail", "Caveat", cursive;
+}
+
+.emerald-glass {
+  background: linear-gradient(145deg, rgba(16, 46, 35, 0.72), rgba(7, 25, 19, 0.88));
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(199, 244, 100, 0.12);
+}
+
+.emerald-glass-strong {
+  background: linear-gradient(145deg, rgba(17, 50, 38, 0.92), rgba(6, 22, 16, 0.96));
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(199, 244, 100, 0.18);
+}
+
+.lime-button {
+  background: linear-gradient(135deg, #c7f464 0%, #a8e43b 100%);
+  color: #061812;
+  box-shadow: 0 10px 30px -8px rgba(199, 244, 100, 0.45);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.lime-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 36px -6px rgba(199, 244, 100, 0.62);
+  filter: brightness(1.04);
+}
+
+.lime-ring {
+  box-shadow:
+    0 0 0 1px rgba(199, 244, 100, 0.45),
+    0 0 42px rgba(199, 244, 100, 0.22),
+    inset 0 0 36px rgba(199, 244, 100, 0.12);
+}
+
+.pedestal-top {
+  background: linear-gradient(180deg, #1b4333 0%, #0b241b 100%);
+  box-shadow:
+    0 -8px 28px rgba(199, 244, 100, 0.14),
+    0 24px 50px rgba(0, 0, 0, 0.55);
+  border-top: 1px solid rgba(199, 244, 100, 0.26);
+}
+
+.product-studio-blend {
+  filter: contrast(1.06) saturate(0.92);
+}
+
+.leaf-shadow-overlay {
+  background:
+    radial-gradient(ellipse 35% 18% at 92% 18%, rgba(199, 244, 100, 0.12), transparent 65%),
+    radial-gradient(ellipse 28% 12% at 88% 36%, rgba(199, 244, 100, 0.08), transparent 65%),
+    radial-gradient(ellipse 38% 16% at 95% 54%, rgba(199, 244, 100, 0.09), transparent 65%),
+    radial-gradient(ellipse 22% 10% at 84% 72%, rgba(199, 244, 100, 0.07), transparent 65%);
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #061812;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1d4335;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #c7f464;
+}
+
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  animation: marqueeScroll 28s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(0.6deg);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 5.5s ease-in-out infinite;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
