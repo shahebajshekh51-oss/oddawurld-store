@@ -20,6 +20,7 @@ export default function AuthModal({ isOpen, initialMode = 'login', onClose }) {
   const [mode, setMode] = useState(initialMode); // 'login' | 'signup'
   const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -44,28 +45,33 @@ export default function AuthModal({ isOpen, initialMode = 'login', onClose }) {
     setError('');
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setSubmitting(true);
 
-    if (mode === 'login') {
-      const res = loginUser(form.email, form.password);
-      if (!res.ok) {
-        setError(res.message);
-        return;
+    try {
+      if (mode === 'login') {
+        const res = await loginUser(form.email, form.password);
+        if (!res.ok) {
+          setError(res.message);
+          return;
+        }
+        onClose();
+      } else {
+        if (form.password.length < 6) {
+          setError('Password must be at least 6 characters.');
+          return;
+        }
+        const res = await registerUser(form);
+        if (!res.ok) {
+          setError(res.message);
+          return;
+        }
+        onClose();
       }
-      onClose();
-    } else {
-      if (form.password.length < 4) {
-        setError('Password must be at least 4 characters.');
-        return;
-      }
-      const res = registerUser(form);
-      if (!res.ok) {
-        setError(res.message);
-        return;
-      }
-      onClose();
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -247,9 +253,14 @@ export default function AuthModal({ isOpen, initialMode = 'login', onClose }) {
 
             <button
               type="submit"
-              className="w-full lime-button py-3 rounded-xl font-display font-bold text-sm uppercase tracking-wider cursor-pointer mt-1"
+              disabled={submitting}
+              className="w-full lime-button py-3 rounded-xl font-display font-bold text-sm uppercase tracking-wider cursor-pointer mt-1 disabled:opacity-60"
             >
-              {mode === 'login' ? 'Login Securely' : 'Create Free Account'}
+              {submitting
+                ? 'Please wait...'
+                : mode === 'login'
+                ? 'Login Securely'
+                : 'Create Free Account'}
             </button>
 
             {mode === 'login' && (

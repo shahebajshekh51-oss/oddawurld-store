@@ -1,10 +1,22 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
 import {
   COUPONS,
   INITIAL_ADDRESSES,
   INITIAL_ORDERS,
   PRODUCTS,
 } from '../data/products';
+import { auth, isFirebaseConfigured } from '../firebase/config';
+import {
+  fbSignUp,
+  fbLogin,
+  fbLogout,
+  fbLoadUserProfile,
+  fbSaveUserFields,
+  fbSaveOrder,
+  fbUpdateOrderStatus,
+  fbSaveReview,
+} from '../firebase/dbService';
 
 const StoreContext = createContext(null);
 
@@ -64,6 +76,35 @@ export function StoreProvider({ children }) {
   const [guestOrders, setGuestOrders] = useState(saved?.guestOrders || []);
   const [toasts, setToasts] = useState([]);
 
+  // Sync Firebase Auth state automatically when Firebase is configured
+  useEffect(() => {
+    if (!isFirebaseConfigured || !auth) return undefined;
+    const unsub = onAuthStateChanged(auth, async (fbUser) => {
+      if (!fbUser) {
+        setUser(null);
+        return;
+      }
+      try {
+        const loaded = await fbLoadUserProfile(fbUser);
+        if (!loaded) return;
+        const emailKey = loaded.profile.email.toLowerCase();
+        setUser(loaded.profile);
+        setWishlist(loaded.wishlist || []);
+        setUserDataByEmail((prev) => ({
+          ...prev,
+          [emailKey]: {
+            addresses: loaded.addresses || [],
+            orders: loaded.orders || [],
+            pincode: loaded.pincode || '',
+          },
+        }));
+      } catch {
+        // Keep current state if offline
+      }
+    });
+    return () => unsub();
+  }, []);
+
   const activeEmail = user?.email?.toLowerCase() || null;
   const activeUserData = activeEmail
     ? userDataByEmail[activeEmail] || { addresses: [], orders: [], pincode: '' }
@@ -92,6 +133,9 @@ export function StoreProvider({ children }) {
   const setPincode = (pin) => {
     if (activeEmail) {
       updateActiveUserData((curr) => ({ ...curr, pincode: pin }));
+      if (isFirebaseConfigured && user?.uid) {
+        fbSaveUserFields(user.uid, { pincode: pin }).catch(() => {});
+      }
     } else {
       setGuestPincode(pin);
     }
@@ -227,12 +271,18 @@ export function StoreProvider({ children }) {
   const toggleWishlist = (productId) => {
     const product = products.find((p) => p.id === productId);
     setWishlist((prev) => {
+      const next = prev.includes(productId)
+        ? prev.filter((id) => id !== productId)
+        : [...prev, productId];
       if (prev.includes(productId)) {
         showToast(`Removed ${product?.shortName || 'item'} from wishlist`, 'info');
-        return prev.filter((id) => id !== productId);
+      } else {
+        showToast(`Saved ${product?.shortName || 'item'} to wishlist`);
       }
-      showToast(`Saved ${product?.shortName || 'item'} to wishlist`);
-      return [...prev, productId];
+      if (isFirebaseConfigured && user?.uid) {
+        fbSaveUserFields(user.uid, { wishlist: next }).catch(() => {});
+      }
+      return next;
     });
   };
 
@@ -318,10 +368,14 @@ export function StoreProvider({ children }) {
       isDefault: addresses.length === 0,
     };
     if (activeEmail) {
+      const nextList = [newAddr, ...addresses];
       updateActiveUserData((curr) => ({
         ...curr,
         addresses: [newAddr, ...curr.addresses],
       }));
+      if (isFirebaseConfigured && user?.uid) {
+        fbSaveUserFields(user.uid, { addresses: nextList }).catch(() => {});
+      }
     } else {
       setGuestAddresses((prev) => [newAddr, ...prev]);
     }
@@ -331,10 +385,14 @@ export function StoreProvider({ children }) {
 
   const deleteAddress = (addrId) => {
     if (activeEmail) {
+      const nextList = addresses.filter((a) => a.id !== addrId);
       updateActiveUserData((curr) => ({
         ...curr,
         addresses: curr.addresses.filter((a) => a.id !== addrId),
       }));
+      if (isFirebaseConfigured && user?.uid) {
+        fbSaveUserFields(user.uid, { addresses: nextList }).catch(() => {});
+      }
     } else {
       setGuestAddresses((prev) => prev.filter((a) => a.id !== addrId));
     }
@@ -343,6 +401,10 @@ export function StoreProvider({ children }) {
 
   const setDefaultAddress = (addrId) => {
     if (activeEmail) {
+      const nextList = addresses.map((a) => ({
+        ...a,
+        isDefault: a.id === addrId,
+      }));
       updateActiveUserData((curr) => ({
         ...curr,
         addresses: curr.addresses.map((a) => ({
@@ -350,6 +412,9 @@ export function StoreProvider({ children }) {
           isDefault: a.id === addrId,
         })),
       }));
+      if (isFirebaseConfigured && user?.uid) {
+        fbSaveUserFields(user.uid, { addresses: nextList }).catch(() => {});
+      }
     } else {
       setGuestAddresses((prev) =>
         prev.map((a) => ({ ...a, isDefault: a.id === addrId }))
@@ -408,6 +473,12 @@ export function StoreProvider({ children }) {
         ...curr,
         orders: [order, ...curr.orders],
       }));
+      if (isFirebaseConfigured && user?.uid) {
+        fbSaveOrder(user.uid, order).catch(() => {});
+        fbSaveUserFields(user.uid, {
+          superCoins: (user.superCoins || 0) + coins,
+        }).catch(() => {});
+      }
     } else {
       setGuestOrders((prev) => [order, ...prev]);
     }
@@ -432,6 +503,9 @@ export function StoreProvider({ children }) {
         ...curr,
         orders: updater(curr.orders),
       }));
+      if (isFirebaseConfigured && user?.uid) {
+        fbUpdateOrderStatus(orderId, 'Cancelled', -1).catch(() => {});
+      }
     } else {
       setGuestOrders(updater);
     }
@@ -446,25 +520,60 @@ export function StoreProvider({ children }) {
       'Out for Delivery',
       'Delivered',
     ];
+    let nextStage = null;
+    let nextStep = null;
     const updater = (list) =>
       list.map((o) => {
         if (o.id !== orderId || o.stepIndex < 0 || o.stepIndex >= 4) return o;
-        const nextIdx = o.stepIndex + 1;
-        return { ...o, stepIndex: nextIdx, status: stages[nextIdx] };
+        nextStep = o.stepIndex + 1;
+        nextStage = stages[nextStep];
+        return { ...o, stepIndex: nextStep, status: nextStage };
       });
     if (activeEmail) {
       updateActiveUserData((curr) => ({
         ...curr,
         orders: updater(curr.orders),
       }));
+      if (isFirebaseConfigured && user?.uid && nextStage) {
+        fbUpdateOrderStatus(orderId, nextStage, nextStep).catch(() => {});
+      }
     } else {
       setGuestOrders(updater);
     }
     showToast('Tracking status updated!');
   };
 
-  const loginUser = (email, password) => {
+  const loginUser = async (email, password) => {
     const cleanEmail = email.trim().toLowerCase();
+
+    if (isFirebaseConfigured) {
+      try {
+        const loaded = await fbLogin(cleanEmail, password);
+        if (loaded) {
+          setUser(loaded.profile);
+          setWishlist(loaded.wishlist || []);
+          setUserDataByEmail((prev) => ({
+            ...prev,
+            [cleanEmail]: {
+              addresses: loaded.addresses || [],
+              orders: loaded.orders || [],
+              pincode: loaded.pincode || '',
+            },
+          }));
+          showToast(`Welcome back, ${loaded.profile.name.split(' ')[0]}!`);
+          return { ok: true };
+        }
+      } catch (err) {
+        return {
+          ok: false,
+          message:
+            err?.code === 'auth/invalid-credential'
+              ? 'Invalid email or password.'
+              : err?.message || 'Login failed. Please try again.',
+        };
+      }
+    }
+
     const match = accounts.find(
       (a) => a.email.toLowerCase() === cleanEmail && a.password === password
     );
@@ -485,10 +594,40 @@ export function StoreProvider({ children }) {
     return { ok: true };
   };
 
-  const registerUser = ({ name, email, phone, password }) => {
+  const registerUser = async ({ name, email, phone, password }) => {
     const cleanEmail = email.trim().toLowerCase();
+
+    if (isFirebaseConfigured) {
+      try {
+        const profile = await fbSignUp({
+          name,
+          email: cleanEmail,
+          phone,
+          password,
+        });
+        setUser({ ...profile, isSignedIn: true });
+        setUserDataByEmail((prev) => ({
+          ...prev,
+          [cleanEmail]: { addresses: [], orders: [], pincode: '' },
+        }));
+        showToast('Account created in Firebase! +100 Bonus SuperCoins 🎉');
+        return { ok: true };
+      } catch (err) {
+        return {
+          ok: false,
+          message:
+            err?.code === 'auth/email-already-in-use'
+              ? 'Email already registered. Please login.'
+              : err?.message || 'Sign up failed.',
+        };
+      }
+    }
+
     if (accounts.some((a) => a.email.toLowerCase() === cleanEmail)) {
-      return { ok: false, message: 'An account with this email already exists. Please login.' };
+      return {
+        ok: false,
+        message: 'An account with this email already exists. Please login.',
+      };
     }
     const newAccount = {
       name: name.trim(),
@@ -509,16 +648,22 @@ export function StoreProvider({ children }) {
       isSignedIn: true,
       superCoins: 100,
     });
-    showToast(`Account created! +100 Bonus SuperCoins 🎉`);
+    showToast('Account created! +100 Bonus SuperCoins 🎉');
     return { ok: true };
   };
 
   const logoutUser = () => {
+    if (isFirebaseConfigured) {
+      fbLogout().catch(() => {});
+    }
     setUser(null);
     showToast('You have been logged out', 'info');
   };
 
   const addReview = (productId, review) => {
+    if (isFirebaseConfigured) {
+      fbSaveReview(productId, review).catch(() => {});
+    }
     setProducts((prev) =>
       prev.map((p) => {
         if (p.id !== productId) return p;

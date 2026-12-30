@@ -1,0 +1,162 @@
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut,
+  updateProfile,
+} from 'firebase/auth';
+import {
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+  collection,
+  addDoc,
+  getDocs,
+  query,
+  where,
+  orderBy,
+  serverTimestamp,
+} from 'firebase/firestore';
+import { auth, db, isFirebaseConfigured } from './config';
+
+/**
+ * Create a new user in Firebase Auth + Firestore `users/{uid}` document
+ */
+export async function fbSignUp({ name, email, phone, password }) {
+  if (!isFirebaseConfigured) throw new Error('Firebase is not configured');
+
+  const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+  await updateProfile(cred.user, { displayName: name.trim() });
+
+  const profile = {
+    uid: cred.user.uid,
+    name: name.trim(),
+    email: email.trim().toLowerCase(),
+    phone: phone.trim(),
+    superCoins: 100,
+    addresses: [],
+    wishlist: [],
+    pincode: '',
+    createdAt: serverTimestamp(),
+  };
+
+  await setDoc(doc(db, 'users', cred.user.uid), profile, { merge: true });
+  return profile;
+}
+
+/**
+ * Sign in existing user via Firebase Auth
+ */
+export async function fbLogin(email, password) {
+  if (!isFirebaseConfigured) throw new Error('Firebase is not configured');
+  const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+  return fbLoadUserProfile(cred.user);
+}
+
+/**
+ * Sign out from Firebase Auth
+ */
+export async function fbLogout() {
+  if (!isFirebaseConfigured) return;
+  await signOut(auth);
+}
+
+/**
+ * Fetch user profile, addresses, wishlist & orders from Firestore
+ */
+export async function fbLoadUserProfile(fbUser) {
+  if (!isFirebaseConfigured || !fbUser) return null;
+
+  const userRef = doc(db, 'users', fbUser.uid);
+  const snap = await getDoc(userRef);
+
+  let data;
+  if (snap.exists()) {
+    data = snap.data();
+  } else {
+    data = {
+      uid: fbUser.uid,
+      name: fbUser.displayName || fbUser.email?.split('@')[0] || 'User',
+      email: fbUser.email,
+      phone: '',
+      superCoins: 100,
+      addresses: [],
+      wishlist: [],
+      pincode: '',
+      createdAt: serverTimestamp(),
+    };
+    await setDoc(userRef, data, { merge: true });
+  }
+
+  // Load user's orders from top-level `orders` collection
+  let orders = [];
+  try {
+    const q = query(
+      collection(db, 'orders'),
+      where('userId', '==', fbUser.uid),
+      orderBy('createdAt', 'desc')
+    );
+    const orderSnap = await getDocs(q);
+    orders = orderSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } catch {
+    // Fallback without orderBy if composite index isn't created yet
+    const q = query(collection(db, 'orders'), where('userId', '==', fbUser.uid));
+    const orderSnap = await getDocs(q);
+    orders = orderSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+
+  return {
+    profile: {
+      uid: fbUser.uid,
+      name: data.name || fbUser.displayName || 'User',
+      email: data.email || fbUser.email,
+      phone: data.phone || '',
+      superCoins: data.superCoins ?? 100,
+      isSignedIn: true,
+    },
+    addresses: data.addresses || [],
+    wishlist: data.wishlist || [],
+    pincode: data.pincode || '',
+    orders,
+  };
+}
+
+/**
+ * Sync user fields (addresses, wishlist, pincode, superCoins, name, phone)
+ */
+export async function fbSaveUserFields(uid, fields) {
+  if (!isFirebaseConfigured || !uid) return;
+  await setDoc(doc(db, 'users', uid), fields, { merge: true });
+}
+
+/**
+ * Save a new order into Firestore `orders/{orderId}`
+ */
+export async function fbSaveOrder(uid, order) {
+  if (!isFirebaseConfigured || !uid) return;
+  await setDoc(doc(db, 'orders', order.id), {
+    ...order,
+    userId: uid,
+    createdAt: serverTimestamp(),
+  });
+}
+
+/**
+ * Update order status (cancel / tracking step) in Firestore
+ */
+export async function fbUpdateOrderStatus(orderId, status, stepIndex) {
+  if (!isFirebaseConfigured || !orderId) return;
+  await updateDoc(doc(db, 'orders', orderId), { status, stepIndex });
+}
+
+/**
+ * Save a product review in Firestore `reviews` collection
+ */
+export async function fbSaveReview(productId, review) {
+  if (!isFirebaseConfigured) return;
+  await addDoc(collection(db, 'reviews'), {
+    productId,
+    ...review,
+    createdAt: serverTimestamp(),
+  });
+}
