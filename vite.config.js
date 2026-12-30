@@ -5,4 +5,12 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   base: './',
+  server: {
+    allowedHosts: true,
+    host: true,
+  },
+  preview: {
+    allowedHosts: true,
+    host: true,
+  },
 });

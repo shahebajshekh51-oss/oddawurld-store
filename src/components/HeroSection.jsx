@@ -6,8 +6,9 @@ import {
   ShieldCheck,
   Truck,
   Lock,
+  Rotate3d,
 } from 'lucide-react';
-import { HERO_PRODUCT_IMAGE } from '../data/products';
+import Headphones3D from './Headphones3D';
 
 const TRUST_BADGES = [
   { icon: Leaf, title: 'Premium', subtitle: 'Quality' },
@@ -17,7 +18,6 @@ const TRUST_BADGES = [
 ];
 
 export default function HeroSection({
-  heroImage = HERO_PRODUCT_IMAGE,
   onShopNow,
   onWatchCollection,
   onBuyHero,
@@ -142,44 +142,47 @@ export default function HeroSection({
             </motion.div>
           </div>
 
-          {/* Right Hero Showcase (Glowing Lime Ring + Floating Headphones + Pedestal) */}
+          {/* Right Hero Showcase (Glowing Lime Ring + Interactive 3D Headphones + Pedestal) */}
           <div className="lg:col-span-6 relative flex flex-col items-center justify-center">
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-              onClick={onBuyHero}
-              className="relative w-full max-w-[460px] aspect-square flex items-center justify-center cursor-pointer group"
-              title="Click to view ODDA Pulse Max ANC"
+              className="relative w-full max-w-[490px] aspect-square flex items-center justify-center"
             >
               {/* Outer Glowing Halo Ring */}
               <motion.div
-                animate={{ scale: [1, 1.03, 1], opacity: [0.85, 1, 0.85] }}
+                animate={{ scale: [1, 1.03, 1], opacity: [0.75, 1, 0.75] }}
                 transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-                className="absolute inset-6 sm:inset-8 rounded-full lime-ring pointer-events-none"
+                className="absolute inset-6 sm:inset-9 rounded-full lime-ring pointer-events-none"
               />
-              {/* Inner Ambient Radial Glow */}
-              <div className="absolute inset-12 rounded-full bg-gradient-to-tr from-[#c7f464]/20 via-[#1f5c41]/30 to-transparent blur-2xl pointer-events-none" />
+              {/* Soft Emerald Radial Backdrop Glow (no harsh yellow box!) */}
+              <div className="absolute inset-12 rounded-full bg-gradient-to-tr from-[#c7f464]/18 via-[#19533a]/38 to-transparent blur-2xl pointer-events-none" />
 
-              {/* Product Image Frame */}
-              <div className="relative z-10 w-[84%] h-[84%] rounded-full overflow-hidden border border-[#c7f464]/25 shadow-[0_30px_70px_rgba(0,0,0,0.65)] animate-float-slow bg-[#081f17]">
-                <img
-                  src={heroImage}
-                  alt="ODDA Pulse Max ANC Wireless Headphones"
-                  className="w-full h-full object-cover product-studio-blend group-hover:scale-105 transition-transform duration-700"
-                />
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#061812]/65 via-transparent to-[#061812]/15" />
+              {/* Real Interactive 3D Headphones (Three.js) */}
+              <div className="relative z-10 w-full h-full">
+                <Headphones3D />
               </div>
 
-              {/* Floating Price Pill */}
-              <motion.div
+              {/* Interactive 360° Hint Pill */}
+              <div className="pointer-events-none absolute top-6 right-2 sm:right-6 z-20 emerald-glass-strong rounded-full px-3 py-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-[#c7f464] border border-[#c7f464]/35">
+                <Rotate3d size={13} />
+                <span>Drag 360°</span>
+              </div>
+
+              {/* Floating Price Pill (clicks to open product detail) */}
+              <motion.button
+                type="button"
+                onClick={onBuyHero}
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.65, duration: 0.5 }}
-                className="absolute -bottom-1 sm:bottom-6 right-2 sm:right-0 z-20 emerald-glass-strong rounded-2xl px-4 py-2.5 shadow-2xl border border-[#c7f464]/35"
+                whileHover={{ scale: 1.04 }}
+                className="absolute -bottom-1 sm:bottom-5 right-2 sm:right-2 z-20 emerald-glass-strong rounded-2xl px-4 py-2.5 shadow-2xl border border-[#c7f464]/40 text-left cursor-pointer"
+                title="View ODDA Pulse Max ANC details"
               >
                 <div className="text-[10px] uppercase tracking-wider text-[#c7f464] font-semibold">
-                  Hero Drop · 35% OFF
+                  Hero 3D Drop · 35% OFF
                 </div>
                 <div className="flex items-baseline gap-2">
                   <span className="font-display font-bold text-lg text-white">
@@ -189,14 +192,14 @@ export default function HeroSection({
                     ₹19,999
                   </span>
                 </div>
-              </motion.div>
+              </motion.button>
 
               {/* Rating Badge */}
               <motion.div
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.75, duration: 0.5 }}
-                className="absolute top-6 left-0 sm:left-2 z-20 emerald-glass-strong rounded-full px-3.5 py-1.5 shadow-xl flex items-center gap-1.5 text-xs font-semibold"
+                className="pointer-events-none absolute top-6 left-0 sm:left-3 z-20 emerald-glass-strong rounded-full px-3.5 py-1.5 shadow-xl flex items-center gap-1.5 text-xs font-semibold"
               >
                 <span className="text-[#c7f464]">★ 4.8</span>
                 <span className="text-white/80">2.4k+ reviews</span>
@@ -204,7 +207,7 @@ export default function HeroSection({
             </motion.div>
 
             {/* Studio Pedestal */}
-            <div className="relative -mt-6 w-[78%] max-w-[390px] h-14 sm:h-16 rounded-t-[100%] rounded-b-xl pedestal-top pointer-events-none" />
+            <div className="relative -mt-10 w-[78%] max-w-[390px] h-14 sm:h-16 rounded-t-[100%] rounded-b-xl pedestal-top pointer-events-none" />
           </div>
         </div>
       </div>

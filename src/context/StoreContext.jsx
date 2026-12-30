@@ -8,7 +8,9 @@ import {
 
 const StoreContext = createContext(null);
 
-const STORAGE_KEY = 'oddawurld_store_v1';
+const STORAGE_KEY = 'oddawurld_store_v2';
+
+const DEMO_EMAIL = 'shahabuddin@oddawurld.in';
 
 const loadSavedState = () => {
   try {
@@ -26,22 +28,74 @@ export function StoreProvider({ children }) {
   const [products, setProducts] = useState(saved?.products || PRODUCTS);
   const [cart, setCart] = useState(saved?.cart || []);
   const [savedForLater, setSavedForLater] = useState(saved?.savedForLater || []);
-  const [wishlist, setWishlist] = useState(saved?.wishlist || ['odda-pulse-anc-pro']);
+  const [wishlist, setWishlist] = useState(saved?.wishlist || []);
   const [compareIds, setCompareIds] = useState(saved?.compareIds || []);
-  const [addresses, setAddresses] = useState(saved?.addresses || INITIAL_ADDRESSES);
-  const [orders, setOrders] = useState(saved?.orders || INITIAL_ORDERS);
   const [couponCode, setCouponCode] = useState(saved?.couponCode || '');
-  const [user, setUser] = useState(
-    saved?.user || {
-      name: 'Shahabuddin Shaikh',
-      email: 'shahabuddin@oddawurld.in',
-      phone: '+91 98765 43210',
-      isSignedIn: true,
-      superCoins: 420,
+
+  // Accounts list (only demo account has sample data)
+  const [accounts, setAccounts] = useState(
+    saved?.accounts || [
+      {
+        name: 'Shahabuddin Shaikh',
+        email: DEMO_EMAIL,
+        phone: '+91 98765 43210',
+        password: 'password123',
+        superCoins: 420,
+      },
+    ]
+  );
+
+  // Logged-in user (starts logged out so any new visitor sees Login / empty state!)
+  const [user, setUser] = useState(saved?.user || null);
+
+  // Per-user data store: keyed by lowercase email (addresses, orders, pincode)
+  const [userDataByEmail, setUserDataByEmail] = useState(
+    saved?.userDataByEmail || {
+      [DEMO_EMAIL]: {
+        addresses: INITIAL_ADDRESSES,
+        orders: INITIAL_ORDERS,
+        pincode: '380009',
+      },
     }
   );
-  const [pincode, setPincode] = useState(saved?.pincode || '380009');
+
+  const [guestPincode, setGuestPincode] = useState(saved?.guestPincode || '');
+  const [guestAddresses, setGuestAddresses] = useState(saved?.guestAddresses || []);
+  const [guestOrders, setGuestOrders] = useState(saved?.guestOrders || []);
   const [toasts, setToasts] = useState([]);
+
+  const activeEmail = user?.email?.toLowerCase() || null;
+  const activeUserData = activeEmail
+    ? userDataByEmail[activeEmail] || { addresses: [], orders: [], pincode: '' }
+    : null;
+
+  const addresses = activeEmail ? activeUserData.addresses : guestAddresses;
+  const orders = activeEmail ? activeUserData.orders : guestOrders;
+  const pincode = activeEmail ? activeUserData.pincode || '' : guestPincode;
+
+  const updateActiveUserData = (updater) => {
+    if (activeEmail) {
+      setUserDataByEmail((prev) => {
+        const current = prev[activeEmail] || {
+          addresses: [],
+          orders: [],
+          pincode: '',
+        };
+        return {
+          ...prev,
+          [activeEmail]: updater(current),
+        };
+      });
+    }
+  };
+
+  const setPincode = (pin) => {
+    if (activeEmail) {
+      updateActiveUserData((curr) => ({ ...curr, pincode: pin }));
+    } else {
+      setGuestPincode(pin);
+    }
+  };
 
   useEffect(() => {
     try {
@@ -53,11 +107,13 @@ export function StoreProvider({ children }) {
           savedForLater,
           wishlist,
           compareIds,
-          addresses,
-          orders,
           couponCode,
+          accounts,
           user,
-          pincode,
+          userDataByEmail,
+          guestPincode,
+          guestAddresses,
+          guestOrders,
         })
       );
     } catch {
@@ -69,11 +125,13 @@ export function StoreProvider({ children }) {
     savedForLater,
     wishlist,
     compareIds,
-    addresses,
-    orders,
     couponCode,
+    accounts,
     user,
-    pincode,
+    userDataByEmail,
+    guestPincode,
+    guestAddresses,
+    guestOrders,
   ]);
 
   const showToast = (message, type = 'success') => {
@@ -259,9 +317,45 @@ export function StoreProvider({ children }) {
       id: `addr-${Date.now()}`,
       isDefault: addresses.length === 0,
     };
-    setAddresses((prev) => [newAddr, ...prev]);
+    if (activeEmail) {
+      updateActiveUserData((curr) => ({
+        ...curr,
+        addresses: [newAddr, ...curr.addresses],
+      }));
+    } else {
+      setGuestAddresses((prev) => [newAddr, ...prev]);
+    }
     showToast('Delivery address saved');
     return newAddr;
+  };
+
+  const deleteAddress = (addrId) => {
+    if (activeEmail) {
+      updateActiveUserData((curr) => ({
+        ...curr,
+        addresses: curr.addresses.filter((a) => a.id !== addrId),
+      }));
+    } else {
+      setGuestAddresses((prev) => prev.filter((a) => a.id !== addrId));
+    }
+    showToast('Address removed', 'info');
+  };
+
+  const setDefaultAddress = (addrId) => {
+    if (activeEmail) {
+      updateActiveUserData((curr) => ({
+        ...curr,
+        addresses: curr.addresses.map((a) => ({
+          ...a,
+          isDefault: a.id === addrId,
+        })),
+      }));
+    } else {
+      setGuestAddresses((prev) =>
+        prev.map((a) => ({ ...a, isDefault: a.id === addrId }))
+      );
+    }
+    showToast('Default address updated');
   };
 
   const placeOrder = ({ address, paymentMethod, directItem = null }) => {
@@ -309,11 +403,17 @@ export function StoreProvider({ children }) {
       coupon: directItem ? null : couponCode || null,
     };
 
-    setOrders((prev) => [order, ...prev]);
-    setUser((prev) => ({
-      ...prev,
-      superCoins: prev.superCoins + coins,
-    }));
+    if (activeEmail) {
+      updateActiveUserData((curr) => ({
+        ...curr,
+        orders: [order, ...curr.orders],
+      }));
+    } else {
+      setGuestOrders((prev) => [order, ...prev]);
+    }
+    setUser((prev) =>
+      prev ? { ...prev, superCoins: (prev.superCoins || 0) + coins } : prev
+    );
     if (!directItem) {
       setCart([]);
       setCouponCode('');
@@ -323,11 +423,18 @@ export function StoreProvider({ children }) {
   };
 
   const cancelOrder = (orderId) => {
-    setOrders((prev) =>
-      prev.map((o) =>
+    const updater = (list) =>
+      list.map((o) =>
         o.id === orderId ? { ...o, status: 'Cancelled', stepIndex: -1 } : o
-      )
-    );
+      );
+    if (activeEmail) {
+      updateActiveUserData((curr) => ({
+        ...curr,
+        orders: updater(curr.orders),
+      }));
+    } else {
+      setGuestOrders(updater);
+    }
     showToast(`Order ${orderId} cancelled`, 'info');
   };
 
@@ -339,14 +446,76 @@ export function StoreProvider({ children }) {
       'Out for Delivery',
       'Delivered',
     ];
-    setOrders((prev) =>
-      prev.map((o) => {
+    const updater = (list) =>
+      list.map((o) => {
         if (o.id !== orderId || o.stepIndex < 0 || o.stepIndex >= 4) return o;
         const nextIdx = o.stepIndex + 1;
         return { ...o, stepIndex: nextIdx, status: stages[nextIdx] };
-      })
-    );
+      });
+    if (activeEmail) {
+      updateActiveUserData((curr) => ({
+        ...curr,
+        orders: updater(curr.orders),
+      }));
+    } else {
+      setGuestOrders(updater);
+    }
     showToast('Tracking status updated!');
+  };
+
+  const loginUser = (email, password) => {
+    const cleanEmail = email.trim().toLowerCase();
+    const match = accounts.find(
+      (a) => a.email.toLowerCase() === cleanEmail && a.password === password
+    );
+    if (!match) {
+      return {
+        ok: false,
+        message: 'Invalid email or password. Use "Auto-fill Demo Login" or Sign Up.',
+      };
+    }
+    setUser({
+      name: match.name,
+      email: match.email,
+      phone: match.phone,
+      isSignedIn: true,
+      superCoins: match.superCoins ?? 100,
+    });
+    showToast(`Welcome back, ${match.name.split(' ')[0]}!`);
+    return { ok: true };
+  };
+
+  const registerUser = ({ name, email, phone, password }) => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (accounts.some((a) => a.email.toLowerCase() === cleanEmail)) {
+      return { ok: false, message: 'An account with this email already exists. Please login.' };
+    }
+    const newAccount = {
+      name: name.trim(),
+      email: cleanEmail,
+      phone: phone.trim(),
+      password,
+      superCoins: 100,
+    };
+    setAccounts((prev) => [...prev, newAccount]);
+    setUserDataByEmail((prev) => ({
+      ...prev,
+      [cleanEmail]: { addresses: [], orders: [], pincode: '' },
+    }));
+    setUser({
+      name: newAccount.name,
+      email: newAccount.email,
+      phone: newAccount.phone,
+      isSignedIn: true,
+      superCoins: 100,
+    });
+    showToast(`Account created! +100 Bonus SuperCoins 🎉`);
+    return { ok: true };
+  };
+
+  const logoutUser = () => {
+    setUser(null);
+    showToast('You have been logged out', 'info');
   };
 
   const addReview = (productId, review) => {
@@ -389,8 +558,12 @@ export function StoreProvider({ children }) {
         addresses,
         orders,
         couponCode,
+        accounts,
         user,
         setUser,
+        loginUser,
+        registerUser,
+        logoutUser,
         pincode,
         setPincode,
         toasts,
@@ -408,6 +581,8 @@ export function StoreProvider({ children }) {
         removeCoupon,
         cartSummary,
         addAddress,
+        deleteAddress,
+        setDefaultAddress,
         placeOrder,
         cancelOrder,
         advanceOrderStatus,

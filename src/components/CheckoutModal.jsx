@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -9,6 +9,7 @@ import {
   Banknote,
   CheckCircle2,
   Plus,
+  Minus,
   ShieldCheck,
   PackageCheck,
   ArrowRight,
@@ -50,31 +51,44 @@ export default function CheckoutModal({
   onClose,
   onViewOrders,
 }) {
-  const { cart, cartSummary, addresses, addAddress, placeOrder } = useStore();
+  const { cart, cartSummary, addresses, addAddress, placeOrder, updateCartQty } =
+    useStore();
   const [step, setStep] = useState(1); // 1: Address, 2: Summary, 3: Payment, 4: Confirmed
   const [selectedAddrId, setSelectedAddrId] = useState(addresses[0]?.id || '');
-  const [showNewAddr, setShowNewAddr] = useState(false);
+  const [showNewAddr, setShowNewAddr] = useState(addresses.length === 0);
+  const [directQty, setDirectQty] = useState(directItem?.qty || 1);
   const [newAddr, setNewAddr] = useState({
     name: '',
     phone: '',
     pincode: '',
     line1: '',
     city: '',
-    state: 'Gujarat',
+    state: '',
     type: 'Home',
   });
   const [payMethod, setPayMethod] = useState('UPI');
-  const [upiId, setUpiId] = useState('customer@upi');
+  const [upiId, setUpiId] = useState('');
   const [confirmedOrder, setConfirmedOrder] = useState(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setDirectQty(directItem?.qty || 1);
+      setSelectedAddrId(addresses[0]?.id || '');
+      setShowNewAddr(addresses.length === 0);
+    }
+  }, [isOpen, directItem?.productId, directItem?.qty, addresses.length]);
 
   if (!isOpen) return null;
 
-  const items = directItem ? [directItem] : cart;
-  const totalAmount = directItem
-    ? directItem.price * directItem.qty
+  const activeDirectItem = directItem
+    ? { ...directItem, qty: directQty }
+    : null;
+  const items = activeDirectItem ? [activeDirectItem] : cart;
+  const totalAmount = activeDirectItem
+    ? activeDirectItem.price * activeDirectItem.qty
     : cartSummary.total;
-  const totalSavings = directItem
-    ? (directItem.mrp - directItem.price) * directItem.qty
+  const totalSavings = activeDirectItem
+    ? (activeDirectItem.mrp - activeDirectItem.price) * activeDirectItem.qty
     : cartSummary.totalSavings;
 
   const selectedAddress =
@@ -113,7 +127,7 @@ export default function CheckoutModal({
     const created = placeOrder({
       address: selectedAddress,
       paymentMethod: paymentLabel,
-      directItem,
+      directItem: activeDirectItem,
     });
     if (created) {
       setConfirmedOrder(created);
@@ -335,10 +349,44 @@ export default function CheckoutModal({
                         {item.name}
                       </div>
                       <div className="text-xs text-[#9cb3a8]">
-                        {item.color} · {item.variant} · Qty {item.qty}
+                        {item.color} · {item.variant}
+                      </div>
+                      {/* Live Quantity Adjuster inside Order Summary! */}
+                      <div className="mt-2 inline-flex items-center rounded-lg bg-[#0b241c] border border-white/15">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (activeDirectItem) {
+                              setDirectQty((q) => Math.max(1, q - 1));
+                            } else {
+                              updateCartQty(item.key, -1);
+                            }
+                          }}
+                          aria-label="Decrease quantity"
+                          className="p-1.5 text-white hover:text-[#c7f464] cursor-pointer"
+                        >
+                          <Minus size={12} />
+                        </button>
+                        <span className="px-2.5 text-xs font-bold text-white">
+                          {item.qty}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (activeDirectItem) {
+                              setDirectQty((q) => Math.min(10, q + 1));
+                            } else {
+                              updateCartQty(item.key, 1);
+                            }
+                          }}
+                          aria-label="Increase quantity"
+                          className="p-1.5 text-white hover:text-[#c7f464] cursor-pointer"
+                        >
+                          <Plus size={12} />
+                        </button>
                       </div>
                     </div>
-                    <div className="font-display font-bold text-sm text-[#c7f464]">
+                    <div className="font-display font-bold text-sm text-[#c7f464] shrink-0">
                       {formatINR(item.price * item.qty)}
                     </div>
                   </div>

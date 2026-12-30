@@ -155,7 +155,7 @@ export function ContactSection() {
                 onChange={(e) =>
                   setForm((f) => ({ ...f, name: e.target.value }))
                 }
-                placeholder="Shahabuddin Shaikh"
+                placeholder="Enter your name"
                 className="w-full bg-[#071f17] border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-[#c7f464]"
               />
             </div>

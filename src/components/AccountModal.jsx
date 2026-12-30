@@ -12,6 +12,10 @@ import {
   ShoppingBag,
   Trash2,
   RefreshCw,
+  LogOut,
+  LogIn,
+  MapPin,
+  Plus,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../data/products';
@@ -28,14 +32,20 @@ export default function AccountModal({
   isOpen,
   initialTab = 'orders',
   onClose,
+  onOpenAuth,
   onSelectProduct,
 }) {
   const {
     products,
     orders,
     wishlist,
+    addresses,
+    addAddress,
+    deleteAddress,
+    setDefaultAddress,
     user,
     setUser,
+    logoutUser,
     cancelOrder,
     advanceOrderStatus,
     toggleWishlist,
@@ -44,13 +54,70 @@ export default function AccountModal({
   } = useStore();
 
   const [tab, setTab] = useState(initialTab);
+  const [showAddAddr, setShowAddAddr] = useState(false);
+  const [addrForm, setAddrForm] = useState({
+    name: '',
+    phone: '',
+    pincode: '',
+    line1: '',
+    city: '',
+    state: '',
+    type: 'Home',
+  });
   const [profileForm, setProfileForm] = useState({
-    name: user.name,
-    email: user.email,
-    phone: user.phone,
+    name: user?.name || '',
+    email: user?.email || '',
+    phone: user?.phone || '',
   });
 
   if (!isOpen) return null;
+
+  if (!user) {
+    return (
+      <AnimatePresence>
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={onClose}
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94 }}
+            animate={{ opacity: 1, scale: 1 }}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-3xl emerald-glass-strong border border-[#c7f464]/25 p-7 text-center space-y-4"
+          >
+            <h3 className="font-display font-bold text-xl text-white">
+              Please Login First
+            </h3>
+            <p className="text-xs text-[#9cb3a8]">
+              Login or create a free account to view your orders, wishlist &amp; SuperCoins.
+            </p>
+            <div className="flex gap-2 justify-center">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenAuth('login');
+                }}
+                className="lime-button px-5 py-2.5 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                <LogIn size={14} /> Login / Sign Up
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2.5 rounded-full border border-white/15 text-xs text-white cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </motion.div>
+        </motion.div>
+      </AnimatePresence>
+    );
+  }
 
   const wishlistProducts = products.filter((p) => wishlist.includes(p.id));
 
@@ -96,19 +163,36 @@ export default function AccountModal({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-2 rounded-full hover:bg-white/10 text-white cursor-pointer"
-            >
-              <X size={18} />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  logoutUser();
+                  onClose();
+                }}
+                className="px-3.5 py-2 rounded-full bg-rose-500/15 border border-rose-400/35 text-rose-200 hover:bg-rose-500/25 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <LogOut size={13} /> Logout
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-2 rounded-full hover:bg-white/10 text-white cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
           </div>
 
           {/* Tabs */}
           <div className="flex gap-2 my-5 overflow-x-auto no-scrollbar">
             {[
               { id: 'orders', label: `My Orders (${orders.length})`, icon: Package },
+              {
+                id: 'addresses',
+                label: `Addresses (${addresses.length})`,
+                icon: MapPin,
+              },
               {
                 id: 'wishlist',
                 label: `Wishlist (${wishlistProducts.length})`,
@@ -272,6 +356,160 @@ export default function AccountModal({
                     )}
                   </div>
                 ))
+              )}
+            </div>
+          )}
+
+          {/* SAVED ADDRESSES (per user!) */}
+          {tab === 'addresses' && (
+            <div className="space-y-4">
+              {addresses.length === 0 ? (
+                <div className="p-8 rounded-2xl bg-white/[0.03] border border-white/10 text-center text-sm text-[#9cb3a8]">
+                  No saved addresses yet. Add your own delivery address below!
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {addresses.map((addr) => (
+                    <div
+                      key={addr.id}
+                      className={`p-4 rounded-2xl border space-y-1.5 text-xs ${
+                        addr.isDefault
+                          ? 'bg-[#c7f464]/10 border-[#c7f464]/45'
+                          : 'bg-white/[0.04] border-white/12'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-white text-sm">
+                          {addr.name}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-white/10 text-[10px] font-semibold uppercase text-[#c7f464]">
+                          {addr.type}
+                        </span>
+                      </div>
+                      <p className="text-[#c7dbd2]">
+                        {addr.line1}, {addr.city}
+                        {addr.state ? `, ${addr.state}` : ''} —{' '}
+                        <strong>{addr.pincode}</strong>
+                      </p>
+                      <p className="text-[#9cb3a8]">{addr.phone}</p>
+                      <div className="pt-2 flex items-center gap-3">
+                        {!addr.isDefault && (
+                          <button
+                            type="button"
+                            onClick={() => setDefaultAddress(addr.id)}
+                            className="text-[#c7f464] font-semibold hover:underline cursor-pointer"
+                          >
+                            Set Default
+                          </button>
+                        )}
+                        {addr.isDefault && (
+                          <span className="text-[#c7f464] font-semibold">
+                            ✓ Default
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => deleteAddress(addr.id)}
+                          className="text-rose-300 hover:underline cursor-pointer ml-auto"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {!showAddAddr ? (
+                <button
+                  type="button"
+                  onClick={() => setShowAddAddr(true)}
+                  className="lime-button px-5 py-2.5 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus size={14} /> Add New Address
+                </button>
+              ) : (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    addAddress(addrForm);
+                    setAddrForm({
+                      name: '',
+                      phone: '',
+                      pincode: '',
+                      line1: '',
+                      city: '',
+                      state: '',
+                      type: 'Home',
+                    });
+                    setShowAddAddr(false);
+                  }}
+                  className="p-4 rounded-2xl bg-[#071f17] border border-[#c7f464]/25 space-y-3"
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input
+                      required
+                      placeholder="Full Name"
+                      value={addrForm.name}
+                      onChange={(e) =>
+                        setAddrForm((a) => ({ ...a, name: e.target.value }))
+                      }
+                      className="bg-[#0b241c] border border-white/15 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-[#c7f464]"
+                    />
+                    <input
+                      required
+                      placeholder="Mobile Number"
+                      value={addrForm.phone}
+                      onChange={(e) =>
+                        setAddrForm((a) => ({ ...a, phone: e.target.value }))
+                      }
+                      className="bg-[#0b241c] border border-white/15 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-[#c7f464]"
+                    />
+                    <input
+                      required
+                      maxLength={6}
+                      placeholder="Pincode"
+                      value={addrForm.pincode}
+                      onChange={(e) =>
+                        setAddrForm((a) => ({ ...a, pincode: e.target.value }))
+                      }
+                      className="bg-[#0b241c] border border-white/15 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-[#c7f464]"
+                    />
+                    <input
+                      required
+                      placeholder="City"
+                      value={addrForm.city}
+                      onChange={(e) =>
+                        setAddrForm((a) => ({ ...a, city: e.target.value }))
+                      }
+                      className="bg-[#0b241c] border border-white/15 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-[#c7f464]"
+                    />
+                  </div>
+                  <input
+                    required
+                    placeholder="House No., Building, Street / Area"
+                    value={addrForm.line1}
+                    onChange={(e) =>
+                      setAddrForm((a) => ({ ...a, line1: e.target.value }))
+                    }
+                    className="w-full bg-[#0b241c] border border-white/15 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-[#c7f464]"
+                  />
+                  <div className="flex gap-2">
+                    <button
+                      type="submit"
+                      className="lime-button px-5 py-2 rounded-lg text-xs font-bold cursor-pointer"
+                    >
+                      Save Address
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowAddAddr(false)}
+                      className="px-4 py-2 rounded-lg border border-white/15 text-xs text-white/80 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
               )}
             </div>
           )}

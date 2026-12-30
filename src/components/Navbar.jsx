@@ -11,9 +11,19 @@ import {
   ChevronRight,
   Sparkles,
   Menu,
+  LogIn,
+  LogOut,
+  Package,
+  Coins,
+  ChevronDown,
+  ChevronRight as ChevronRightIcon,
+  Info,
+  Mail,
+  Flame,
+  Tag,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { formatINR } from '../data/products';
+import { CATEGORIES, formatINR } from '../data/products';
 
 const NAV_LINKS = [
   { id: 'home', label: 'Home' },
@@ -30,14 +40,18 @@ export default function Navbar({
   onOpenCart,
   onOpenWishlist,
   onOpenAccount,
+  onOpenAuth,
   onSelectProduct,
 }) {
-  const { products, cartSummary, wishlist, user } = useStore();
+  const { products, cartSummary, wishlist, user, logoutUser } = useStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [drawerCatOpen, setDrawerCatOpen] = useState(true);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const searchRef = useRef(null);
+  const accountRef = useRef(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -46,9 +60,26 @@ export default function Navbar({
   }, []);
 
   useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [mobileMenuOpen]);
+
+  useEffect(() => {
     const handleClickOutside = (e) => {
       if (searchRef.current && !searchRef.current.contains(e.target)) {
         setSearchOpen(false);
+      }
+      if (accountRef.current && !accountRef.current.contains(e.target)) {
+        setAccountMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -76,13 +107,14 @@ export default function Navbar({
   };
 
   return (
-    <header
-      className={`sticky top-0 z-40 transition-all duration-300 ${
-        scrolled
-          ? 'bg-[#061812]/88 backdrop-blur-xl border-b border-[#c7f464]/12 py-3'
-          : 'bg-transparent pt-5 pb-3'
-      }`}
-    >
+    <>
+      <header
+        className={`sticky top-0 z-40 transition-all duration-300 ${
+          scrolled
+            ? 'bg-[#061812]/92 backdrop-blur-xl border-b border-[#c7f464]/12 py-3'
+            : 'bg-transparent pt-5 pb-3'
+        }`}
+      >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Wordmark Row (matching reference hero vibe on top of page) */}
         {!scrolled && (
@@ -202,18 +234,113 @@ export default function Navbar({
               )}
             </button>
 
-            {/* Account & Orders */}
-            <button
-              type="button"
-              onClick={onOpenAccount}
-              className="flex items-center gap-2 p-2.5 sm:px-3 sm:py-2 rounded-full emerald-glass text-white/90 hover:text-[#c7f464] hover:border-[#c7f464]/40 transition-all cursor-pointer"
-              aria-label="Account and Orders"
-            >
-              <User size={18} />
-              <span className="hidden xl:inline text-xs font-semibold">
-                {user?.name?.split(' ')[0] || 'Account'}
-              </span>
-            </button>
+            {/* Account Dropdown OR Login Button */}
+            {user ? (
+              <div ref={accountRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setAccountMenuOpen((v) => !v)}
+                  className="flex items-center gap-2 p-1.5 sm:pl-2 sm:pr-3 sm:py-1.5 rounded-full emerald-glass text-white/95 hover:border-[#c7f464]/50 transition-all cursor-pointer"
+                  aria-label="Account menu"
+                >
+                  <span className="w-7 h-7 rounded-full bg-[#c7f464] text-[#061812] text-xs font-extrabold flex items-center justify-center">
+                    {user.name?.[0] || 'U'}
+                  </span>
+                  <span className="hidden xl:inline text-xs font-semibold max-w-[96px] truncate">
+                    {user.name?.split(' ')[0]}
+                  </span>
+                  <ChevronDown
+                    size={13}
+                    className={`hidden sm:block text-[#9cb3a8] transition-transform ${
+                      accountMenuOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+
+                <AnimatePresence>
+                  {accountMenuOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 6, scale: 0.96 }}
+                      transition={{ duration: 0.16 }}
+                      className="absolute right-0 mt-2.5 w-60 rounded-2xl emerald-glass-strong border border-[#c7f464]/25 shadow-2xl overflow-hidden z-50"
+                    >
+                      <div className="px-4 py-3 border-b border-white/10">
+                        <div className="text-xs font-bold text-white truncate">
+                          {user.name}
+                        </div>
+                        <div className="text-[11px] text-[#9cb3a8] truncate">
+                          {user.email}
+                        </div>
+                        <div className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-bold text-amber-300">
+                          <Coins size={11} /> {user.superCoins || 0} SuperCoins
+                        </div>
+                      </div>
+
+                      <div className="p-1.5 space-y-0.5 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAccountMenuOpen(false);
+                            onOpenAccount('orders');
+                          }}
+                          className="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-white/90 hover:bg-white/10 cursor-pointer text-left"
+                        >
+                          <Package size={14} className="text-[#c7f464]" />
+                          My Orders &amp; Tracking
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAccountMenuOpen(false);
+                            onOpenWishlist();
+                          }}
+                          className="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-white/90 hover:bg-white/10 cursor-pointer text-left"
+                        >
+                          <Heart size={14} className="text-[#c7f464]" />
+                          Wishlist ({wishlist.length})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAccountMenuOpen(false);
+                            onOpenAccount('profile');
+                          }}
+                          className="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-white/90 hover:bg-white/10 cursor-pointer text-left"
+                        >
+                          <User size={14} className="text-[#c7f464]" />
+                          Profile Settings
+                        </button>
+
+                        <div className="my-1 border-t border-white/10" />
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAccountMenuOpen(false);
+                            logoutUser();
+                          }}
+                          className="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-rose-300 hover:bg-rose-500/15 font-semibold cursor-pointer text-left"
+                        >
+                          <LogOut size={14} />
+                          Logout
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onOpenAuth('login')}
+                className="lime-button px-3.5 sm:px-4 py-2 rounded-full text-xs font-extrabold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <LogIn size={14} />
+                <span>Login</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -313,38 +440,271 @@ export default function Navbar({
           )}
         </AnimatePresence>
 
-        {/* Mobile Drawer Nav */}
+      </div>
+      </header>
+
+      {/* Smooth GPU-Accelerated Left Slide-In Mobile Drawer (outside header so backdrop-blur never clips it!) */}
         <AnimatePresence>
           {mobileMenuOpen && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="lg:hidden overflow-hidden mt-3 rounded-2xl emerald-glass-strong p-3"
-            >
-              <div className="grid grid-cols-2 gap-2">
-                {NAV_LINKS.map((link) => (
+            <>
+              {/* Dimmed Backdrop (click outside to close) */}
+              <motion.div
+                key="drawer-backdrop"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                onClick={() => setMobileMenuOpen(false)}
+                className="fixed inset-0 z-50 bg-black/70 lg:hidden"
+              />
+
+              {/* Left Sliding Panel */}
+              <motion.aside
+                key="drawer-panel"
+                initial={{ x: '-100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '-100%' }}
+                transition={{
+                  type: 'tween',
+                  duration: 0.28,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                style={{ willChange: 'transform' }}
+                className="fixed top-0 left-0 bottom-0 z-50 w-[82vw] max-w-[330px] bg-[#071f17] border-r border-[#c7f464]/20 shadow-[20px_0_60px_rgba(0,0,0,0.65)] flex flex-col lg:hidden"
+                aria-label="Mobile Navigation Drawer"
+              >
+                {/* Drawer Header with Brand + Close Button */}
+                <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between bg-[#061812]">
                   <button
-                    key={link.id}
                     type="button"
                     onClick={() => {
-                      onNavigate(link.id);
+                      onNavigate('home');
                       setMobileMenuOpen(false);
                     }}
-                    className={`px-4 py-2.5 rounded-xl text-sm font-semibold text-left transition-all ${
-                      activeTab === link.id
-                        ? 'bg-[#c7f464] text-[#061812]'
-                        : 'text-white/90 hover:bg-white/5'
-                    }`}
+                    className="font-display font-extrabold tracking-[0.2em] text-base text-white flex items-center gap-2 cursor-pointer"
                   >
-                    {link.label}
+                    <Sparkles size={16} className="text-[#c7f464]" />
+                    <span>ODDAWURLD</span>
                   </button>
-                ))}
-              </div>
-            </motion.div>
+                  <button
+                    type="button"
+                    onClick={() => setMobileMenuOpen(false)}
+                    aria-label="Close menu"
+                    className="w-9 h-9 rounded-full bg-white/8 hover:bg-[#c7f464] text-white hover:text-[#061812] flex items-center justify-center transition-colors cursor-pointer"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+
+                {/* Scrollable Menu List */}
+                <div className="flex-1 overflow-y-auto px-3 py-3 divide-y divide-white/[0.07]">
+                  {/* Primary Links */}
+                  <div className="space-y-1 pb-3">
+                    {[
+                      { id: 'home', label: 'Home', icon: Home },
+                      { id: 'shop', label: 'Shop All Gadgets', icon: ShoppingBag },
+                      { id: 'deals', label: 'Flash Deals', icon: Flame },
+                    ].map(({ id, label, icon: Icon }) => {
+                      const active = activeTab === id;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => {
+                            onNavigate(id);
+                            setMobileMenuOpen(false);
+                          }}
+                          className={`w-full px-3.5 py-3 rounded-xl text-sm font-semibold flex items-center justify-between transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#c7f464] text-[#061812] font-bold'
+                              : 'text-white/90 hover:bg-white/[0.06]'
+                          }`}
+                        >
+                          <span className="flex items-center gap-3">
+                            <Icon size={16} />
+                            {label}
+                          </span>
+                          <ChevronRightIcon size={15} className="opacity-60" />
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Expandable Shop By Category Accordion (like reference) */}
+                  <div className="py-2">
+                    <button
+                      type="button"
+                      onClick={() => setDrawerCatOpen((v) => !v)}
+                      className="w-full px-3.5 py-3 rounded-xl text-sm font-semibold text-white flex items-center justify-between hover:bg-white/[0.06] cursor-pointer"
+                    >
+                      <span className="flex items-center gap-3">
+                        <Tag size={16} className="text-[#c7f464]" />
+                        Categories
+                      </span>
+                      <ChevronDown
+                        size={16}
+                        className={`text-[#c7f464] transition-transform duration-200 ${
+                          drawerCatOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+
+                    <AnimatePresence initial={false}>
+                      {drawerCatOpen && (
+                        <motion.div
+                          initial={{ opacity: 0, y: -6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -6 }}
+                          transition={{ duration: 0.18 }}
+                          className="mt-1 pl-4 pr-1 space-y-0.5"
+                        >
+                          {CATEGORIES.map((cat) => (
+                            <button
+                              key={cat.id}
+                              type="button"
+                              onClick={() => {
+                                onNavigate('shop', { category: cat.id });
+                                setMobileMenuOpen(false);
+                              }}
+                              className="w-full px-3 py-2.5 rounded-lg text-xs font-medium text-[#c7dbd2] hover:text-[#c7f464] hover:bg-white/[0.05] flex items-center justify-between transition-colors cursor-pointer"
+                            >
+                              <span>{cat.name}</span>
+                              <ChevronRightIcon size={13} className="opacity-50" />
+                            </button>
+                          ))}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+
+                  {/* Highlighted New Arrival + Info Links */}
+                  <div className="py-3 space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onNavigate('new');
+                        setMobileMenuOpen(false);
+                      }}
+                      className="w-full px-3.5 py-3 rounded-xl text-sm font-bold text-[#c7f464] hover:bg-[#c7f464]/10 flex items-center justify-between transition-colors cursor-pointer"
+                    >
+                      <span className="flex items-center gap-3">
+                        <Sparkles size={16} />
+                        New Arrivals
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-[#c7f464] text-[#061812] text-[10px] font-extrabold uppercase">
+                        Hot
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onNavigate('about');
+                        setMobileMenuOpen(false);
+                      }}
+                      className="w-full px-3.5 py-3 rounded-xl text-sm font-medium text-white/90 hover:bg-white/[0.06] flex items-center gap-3 cursor-pointer"
+                    >
+                      <Info size={16} className="text-[#9cb3a8]" />
+                      About Us
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onNavigate('contact');
+                        setMobileMenuOpen(false);
+                      }}
+                      className="w-full px-3.5 py-3 rounded-xl text-sm font-medium text-white/90 hover:bg-white/[0.06] flex items-center gap-3 cursor-pointer"
+                    >
+                      <Mail size={16} className="text-[#9cb3a8]" />
+                      Contact Us
+                    </button>
+                  </div>
+
+                  {/* Account Actions (My Account, Orders, Wishlist, Register/Login/Logout) */}
+                  <div className="pt-3 space-y-1">
+                    {user ? (
+                      <>
+                        <div className="px-3.5 py-2 mb-1 flex items-center gap-2.5">
+                          <span className="w-8 h-8 rounded-full bg-[#c7f464] text-[#061812] text-xs font-extrabold flex items-center justify-center">
+                            {user.name?.[0] || 'U'}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-white truncate">
+                              {user.name}
+                            </div>
+                            <div className="text-[10px] text-amber-300 font-semibold flex items-center gap-1">
+                              <Coins size={10} /> {user.superCoins || 0} SuperCoins
+                            </div>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMobileMenuOpen(false);
+                            onOpenAccount('orders');
+                          }}
+                          className="w-full px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/90 hover:bg-white/[0.06] flex items-center gap-3 cursor-pointer"
+                        >
+                          <Package size={16} className="text-[#c7f464]" />
+                          My Orders &amp; Track
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMobileMenuOpen(false);
+                            onOpenWishlist();
+                          }}
+                          className="w-full px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/90 hover:bg-white/[0.06] flex items-center gap-3 cursor-pointer"
+                        >
+                          <Heart size={16} className="text-[#c7f464]" />
+                          Wishlist ({wishlist.length})
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMobileMenuOpen(false);
+                            logoutUser();
+                          }}
+                          className="w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold text-rose-300 hover:bg-rose-500/15 flex items-center gap-3 cursor-pointer"
+                        >
+                          <LogOut size={16} />
+                          Logout
+                        </button>
+                      </>
+                    ) : (
+                      <div className="p-2 space-y-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMobileMenuOpen(false);
+                            onOpenAuth('login');
+                          }}
+                          className="w-full lime-button py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                          <LogIn size={15} /> Login
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMobileMenuOpen(false);
+                            onOpenAuth('signup');
+                          }}
+                          className="w-full py-2.5 rounded-xl border border-[#c7f464]/35 text-[#c7f464] text-xs font-bold hover:bg-[#c7f464]/10 cursor-pointer"
+                        >
+                          Register Now
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </motion.aside>
+            </>
           )}
         </AnimatePresence>
-      </div>
-    </header>
+    </>
   );
 }

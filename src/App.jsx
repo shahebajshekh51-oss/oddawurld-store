@@ -13,7 +13,9 @@ import ProductDetailModal from './components/ProductDetailModal';
 import CartDrawer from './components/CartDrawer';
 import CheckoutModal from './components/CheckoutModal';
 import AccountModal from './components/AccountModal';
+import AuthModal from './components/AuthModal';
 import CompareBarAndModal from './components/CompareBarAndModal';
+import IntroSplash3D from './components/IntroSplash3D';
 import { AboutSection, ContactSection } from './components/AboutAndContact';
 import Footer from './components/Footer';
 
@@ -41,6 +43,11 @@ export default function App() {
     open: false,
     tab: 'orders',
   });
+  const [authState, setAuthState] = useState({
+    open: false,
+    mode: 'login',
+  });
+  const [showIntro, setShowIntro] = useState(true);
   const [videoModalOpen, setVideoModalOpen] = useState(false);
 
   const handleNavigate = (tab, opts = {}) => {
@@ -70,6 +77,8 @@ export default function App() {
     const price = overrides.price ?? product.price;
     const mrp = overrides.mrp ?? product.mrp;
 
+  const qty = overrides.qty || 1;
+
     setSelectedProduct(null);
     setDirectCheckoutItem({
       key: `${product.id}__direct`,
@@ -80,7 +89,7 @@ export default function App() {
       variant,
       price,
       mrp,
-      qty: 1,
+      qty,
       superCoins: product.superCoins,
     });
     setCheckoutOpen(true);
@@ -97,6 +106,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col text-white">
+      {/* 3D Opening Splash Intro */}
+      {showIntro && <IntroSplash3D onComplete={() => setShowIntro(false)} />}
+
       {/* Top Promo Marquee Strip */}
       <div className="bg-[#c7f464] text-[#061812] text-[11px] font-extrabold tracking-widest uppercase py-1.5 overflow-hidden">
         <div className="flex whitespace-nowrap animate-marquee w-max">
@@ -115,7 +127,8 @@ export default function App() {
         onNavigate={handleNavigate}
         onOpenCart={() => setCartOpen(true)}
         onOpenWishlist={() => setAccountState({ open: true, tab: 'wishlist' })}
-        onOpenAccount={() => setAccountState({ open: true, tab: 'orders' })}
+        onOpenAccount={(tab = 'orders') => setAccountState({ open: true, tab })}
+        onOpenAuth={(mode = 'login') => setAuthState({ open: true, mode })}
         onSelectProduct={(p) => setSelectedProduct(p)}
       />
 
@@ -255,7 +268,16 @@ export default function App() {
         isOpen={accountState.open}
         initialTab={accountState.tab}
         onClose={() => setAccountState((s) => ({ ...s, open: false }))}
+        onOpenAuth={(mode = 'login') => setAuthState({ open: true, mode })}
         onSelectProduct={(p) => setSelectedProduct(p)}
+      />
+
+      {/* Login / Sign Up Modal */}
+      <AuthModal
+        key={authState.mode}
+        isOpen={authState.open}
+        initialMode={authState.mode}
+        onClose={() => setAuthState((s) => ({ ...s, open: false }))}
       />
 
       {/* Compare Bar + Side-by-side Table */}

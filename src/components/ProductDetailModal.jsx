@@ -15,6 +15,8 @@ import {
   CheckCircle2,
   GitCompareArrows,
   BadgeCheck,
+  Plus,
+  Minus,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../data/products';
@@ -43,6 +45,7 @@ export default function ProductDetailModal({
   const [activeImage, setActiveImage] = useState(0);
   const [selectedColor, setSelectedColor] = useState('');
   const [selectedVariant, setSelectedVariant] = useState('');
+  const [qty, setQty] = useState(1);
   const [pinInput, setPinInput] = useState(pincode);
   const [pinResult, setPinResult] = useState(null);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -58,6 +61,8 @@ export default function ProductDetailModal({
       setActiveImage(0);
       setSelectedColor(liveProduct.colors?.[0]?.name || 'Standard');
       setSelectedVariant(liveProduct.variants?.[0]?.label || 'Standard');
+      setQty(1);
+      setPinInput(pincode || '');
       setPinResult(null);
       setReviewOpen(false);
     }
@@ -188,6 +193,44 @@ export default function ProductDetailModal({
                 </div>
               )}
 
+              {/* Quantity Selector (Flipkart-style multi-unit ordering!) */}
+              <div className="p-3 rounded-2xl bg-[#071f17]/80 border border-white/10 flex items-center justify-between">
+                <div>
+                  <span className="text-xs font-bold text-white block">
+                    Quantity
+                  </span>
+                  <span className="text-[11px] text-[#9cb3a8]">
+                    Total:{' '}
+                    <strong className="text-[#c7f464]">
+                      {formatINR(price * qty)}
+                    </strong>
+                  </span>
+                </div>
+                <div className="inline-flex items-center rounded-xl bg-[#0b241c] border border-[#c7f464]/30">
+                  <button
+                    type="button"
+                    onClick={() => setQty((q) => Math.max(1, q - 1))}
+                    aria-label="Decrease quantity"
+                    className="p-2 text-white hover:text-[#c7f464] cursor-pointer"
+                  >
+                    <Minus size={14} />
+                  </button>
+                  <span className="px-4 text-sm font-extrabold text-white">
+                    {qty}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setQty((q) => Math.min(10, q + 1))
+                    }
+                    aria-label="Increase quantity"
+                    className="p-2 text-white hover:text-[#c7f464] cursor-pointer"
+                  >
+                    <Plus size={14} />
+                  </button>
+                </div>
+              </div>
+
               {/* Primary CTA Buttons */}
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <button
@@ -196,12 +239,13 @@ export default function ProductDetailModal({
                     addToCart(liveProduct, {
                       color: selectedColor,
                       variant: selectedVariant,
+                      qty,
                     });
                   }}
                   className="py-3.5 rounded-xl bg-white text-[#061812] hover:bg-[#edf5f1] font-display font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
                 >
                   <ShoppingBag size={17} />
-                  <span>Add to Cart</span>
+                  <span>Add ({qty})</span>
                 </button>
                 <button
                   type="button"
@@ -211,6 +255,7 @@ export default function ProductDetailModal({
                       variant: selectedVariant,
                       price,
                       mrp,
+                      qty,
                     })
                   }
                   className="lime-button py-3.5 rounded-xl font-display font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
