@@ -158,9 +158,6 @@ export default function AuthModal({ isOpen, initialMode = 'login', onClose }) {
           onClick={(e) => e.stopPropagation()}
           className="relative w-full max-w-md rounded-3xl emerald-glass-strong border border-[#c7f464]/30 shadow-2xl overflow-hidden"
         >
-          {/* Invisible reCAPTCHA mount point for Firebase Phone Auth */}
-          <div id="recaptcha-container" />
-
           {/* Top Emerald Header */}
           <div className="relative px-6 pt-6 pb-5 bg-gradient-to-br from-[#123c2c] to-[#071d15] border-b border-white/10">
             <button
@@ -337,7 +334,7 @@ export default function AuthModal({ isOpen, initialMode = 'login', onClose }) {
                 <p className="text-[11px] text-[#8ea59a] leading-relaxed pt-1">
                   By continuing, you agree to ODDAWURLD&rsquo;s{' '}
                   <span className="text-[#c7f464]">Terms of Use</span> and{' '}
-                  <span className="text-[#c7f464]">Privacy Policy</span>.
+                  <span className="text-[#c7f464]">Privacy Policy</span>. Protected by Google reCAPTCHA.
                 </p>
               </>
             )}

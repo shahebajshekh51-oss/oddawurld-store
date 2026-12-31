@@ -341,6 +341,9 @@ export default function App() {
         )}
       </AnimatePresence>
 
+      {/* Mount point for Firebase invisible reCAPTCHA (outside modal so it never overlaps buttons) */}
+      <div id="recaptcha-container" />
+
       {/* Toast Notifications */}
       <div className="fixed top-20 right-4 z-[60] flex flex-col gap-2 pointer-events-none">
         <AnimatePresence>

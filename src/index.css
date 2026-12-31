@@ -158,3 +158,9 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Keep Firebase invisible reCAPTCHA badge from overlapping the Login modal */
+.grecaptcha-badge {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
