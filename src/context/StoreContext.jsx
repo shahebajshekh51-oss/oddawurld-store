@@ -10,6 +10,8 @@ import { auth, isFirebaseConfigured } from '../firebase/config';
 import {
   fbSignUp,
   fbLogin,
+  fbSendPhoneOtp,
+  fbVerifyPhoneOtp,
   fbLogout,
   fbLoadUserProfile,
   fbSaveUserFields,
@@ -87,12 +89,15 @@ export function StoreProvider({ children }) {
       try {
         const loaded = await fbLoadUserProfile(fbUser);
         if (!loaded) return;
-        const emailKey = loaded.profile.email.toLowerCase();
+        const userKey =
+          loaded.profile.uid ||
+          loaded.profile.email?.toLowerCase() ||
+          loaded.profile.phone;
         setUser(loaded.profile);
         setWishlist(loaded.wishlist || []);
         setUserDataByEmail((prev) => ({
           ...prev,
-          [emailKey]: {
+          [userKey]: {
             addresses: loaded.addresses || [],
             orders: loaded.orders || [],
             pincode: loaded.pincode || '',
@@ -105,7 +110,9 @@ export function StoreProvider({ children }) {
     return () => unsub();
   }, []);
 
-  const activeEmail = user?.email?.toLowerCase() || null;
+  const activeKey =
+    user?.uid || user?.email?.toLowerCase() || user?.phone || null;
+  const activeEmail = activeKey;
   const activeUserData = activeEmail
     ? userDataByEmail[activeEmail] || { addresses: [], orders: [], pincode: '' }
     : null;
@@ -652,6 +659,64 @@ export function StoreProvider({ children }) {
     return { ok: true };
   };
 
+  const sendPhoneOtp = async (fullPhoneNumber, containerId) => {
+    if (!isFirebaseConfigured) {
+      return {
+        ok: false,
+        message: 'Firebase Phone OTP requires Firebase configuration.',
+      };
+    }
+    try {
+      const confirmation = await fbSendPhoneOtp(fullPhoneNumber, containerId);
+      showToast(`OTP sent to ${fullPhoneNumber}`);
+      return { ok: true, confirmation };
+    } catch (err) {
+      let msg = err?.message || 'Could not send OTP.';
+      if (err?.code === 'auth/operation-not-allowed') {
+        msg =
+          'Phone login is OFF in Firebase. Enable Phone in Authentication → Sign-in method (or click "Use Email-ID").';
+      } else if (err?.code === 'auth/invalid-phone-number') {
+        msg = 'Please enter a valid phone number (e.g. 10-digit mobile number).';
+      } else if (err?.code === 'auth/too-many-requests') {
+        msg = 'Too many OTP requests. Try again later or use Email-ID.';
+      }
+      return { ok: false, message: msg };
+    }
+  };
+
+  const verifyPhoneOtp = async (confirmation, otpCode) => {
+    try {
+      const loaded = await fbVerifyPhoneOtp(confirmation, otpCode);
+      if (loaded) {
+        const userKey =
+          loaded.profile.uid ||
+          loaded.profile.email?.toLowerCase() ||
+          loaded.profile.phone;
+        setUser(loaded.profile);
+        setWishlist(loaded.wishlist || []);
+        setUserDataByEmail((prev) => ({
+          ...prev,
+          [userKey]: {
+            addresses: loaded.addresses || [],
+            orders: loaded.orders || [],
+            pincode: loaded.pincode || '',
+          },
+        }));
+        showToast(`Logged in with ${loaded.profile.phone}!`);
+        return { ok: true };
+      }
+      return { ok: false, message: 'Verification failed.' };
+    } catch (err) {
+      return {
+        ok: false,
+        message:
+          err?.code === 'auth/invalid-verification-code'
+            ? 'Invalid OTP code. Please check and try again.'
+            : err?.message || 'OTP verification failed.',
+      };
+    }
+  };
+
   const logoutUser = () => {
     if (isFirebaseConfigured) {
       fbLogout().catch(() => {});
@@ -707,6 +772,8 @@ export function StoreProvider({ children }) {
         user,
         setUser,
         loginUser,
+        sendPhoneOtp,
+        verifyPhoneOtp,
         registerUser,
         logoutUser,
         pincode,

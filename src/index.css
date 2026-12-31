@@ -17,16 +17,27 @@
     background-color: #061812;
     color: #f4f9f6;
     font-family: "Inter", system-ui, sans-serif;
+    overflow-x: clip;
+    max-width: 100%;
+    overscroll-behavior-x: none;
   }
 
   body {
-    overflow-x: hidden;
+    overflow-x: clip;
+    max-width: 100%;
+    overscroll-behavior-x: none;
+    touch-action: pan-y;
     background:
       radial-gradient(circle at 75% 12%, rgba(199, 244, 100, 0.10), transparent 36%),
       radial-gradient(circle at 12% 35%, rgba(28, 92, 65, 0.28), transparent 42%),
       radial-gradient(circle at 85% 70%, rgba(199, 244, 100, 0.06), transparent 35%),
       linear-gradient(180deg, #071b14 0%, #061812 45%, #04120d 100%);
     min-height: 100vh;
+  }
+
+  #root {
+    overflow-x: clip;
+    max-width: 100%;
   }
 }
 

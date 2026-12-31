@@ -1,6 +1,8 @@
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  signInWithPhoneNumber,
+  RecaptchaVerifier,
   signOut,
   updateProfile,
 } from 'firebase/auth';
@@ -45,11 +47,68 @@ export async function fbSignUp({ name, email, phone, password }) {
 }
 
 /**
- * Sign in existing user via Firebase Auth
+ * Sign in existing user via Firebase Auth (Email + Password)
  */
 export async function fbLogin(email, password) {
   if (!isFirebaseConfigured) throw new Error('Firebase is not configured');
   const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+  return fbLoadUserProfile(cred.user);
+}
+
+/**
+ * Send real OTP SMS via Firebase Phone Auth (invisible reCAPTCHA)
+ */
+export async function fbSendPhoneOtp(fullPhoneNumber, containerId = 'recaptcha-container') {
+  if (!isFirebaseConfigured) throw new Error('Firebase is not configured');
+
+  if (window.recaptchaVerifier) {
+    try {
+      window.recaptchaVerifier.clear();
+    } catch {
+      // Ignore cleanup errors
+    }
+    window.recaptchaVerifier = null;
+  }
+
+  window.recaptchaVerifier = new RecaptchaVerifier(auth, containerId, {
+    size: 'invisible',
+  });
+
+  const confirmationResult = await signInWithPhoneNumber(
+    auth,
+    fullPhoneNumber,
+    window.recaptchaVerifier
+  );
+  return confirmationResult;
+}
+
+/**
+ * Verify 6-digit OTP code and load/create user profile in Firestore
+ */
+export async function fbVerifyPhoneOtp(confirmationResult, otpCode) {
+  if (!confirmationResult) throw new Error('Please request OTP first.');
+  const cred = await confirmationResult.confirm(otpCode.trim());
+  const userRef = doc(db, 'users', cred.user.uid);
+  const snap = await getDoc(userRef);
+
+  if (!snap.exists()) {
+    await setDoc(
+      userRef,
+      {
+        uid: cred.user.uid,
+        name: `User ${cred.user.phoneNumber?.slice(-4) || ''}`.trim(),
+        email: '',
+        phone: cred.user.phoneNumber || '',
+        superCoins: 100,
+        addresses: [],
+        wishlist: [],
+        pincode: '',
+        createdAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  }
+
   return fbLoadUserProfile(cred.user);
 }
 
@@ -76,9 +135,12 @@ export async function fbLoadUserProfile(fbUser) {
   } else {
     data = {
       uid: fbUser.uid,
-      name: fbUser.displayName || fbUser.email?.split('@')[0] || 'User',
-      email: fbUser.email,
-      phone: '',
+      name:
+        fbUser.displayName ||
+        fbUser.email?.split('@')[0] ||
+        (fbUser.phoneNumber ? `User ${fbUser.phoneNumber.slice(-4)}` : 'User'),
+      email: fbUser.email || '',
+      phone: fbUser.phoneNumber || '',
       superCoins: 100,
       addresses: [],
       wishlist: [],
@@ -109,8 +171,8 @@ export async function fbLoadUserProfile(fbUser) {
     profile: {
       uid: fbUser.uid,
       name: data.name || fbUser.displayName || 'User',
-      email: data.email || fbUser.email,
-      phone: data.phone || '',
+      email: data.email || fbUser.email || '',
+      phone: data.phone || fbUser.phoneNumber || '',
       superCoins: data.superCoins ?? 100,
       isSignedIn: true,
     },

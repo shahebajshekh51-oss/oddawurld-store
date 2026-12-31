@@ -23,7 +23,7 @@ export default function HeroSection({
   onBuyHero,
 }) {
   return (
-    <section className="relative overflow-hidden pt-4 pb-12 sm:pt-6 sm:pb-16">
+    <section className="relative w-full max-w-full overflow-x-clip overflow-y-hidden pt-4 pb-12 sm:pt-6 sm:pb-16">
       {/* Subtle botanical leaf-shadow & ambient glow */}
       <div className="pointer-events-none absolute inset-0 leaf-shadow-overlay opacity-90" />
       <div className="pointer-events-none absolute -top-24 right-1/4 w-[500px] h-[500px] rounded-full bg-[#c7f464]/10 blur-[120px]" />
@@ -48,7 +48,7 @@ export default function HeroSection({
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65, delay: 0.08 }}
-              className="font-display font-extrabold text-5xl sm:text-6xl xl:text-[4.6rem] leading-[1.03] tracking-tight text-white"
+              className="font-display font-extrabold text-[2.6rem] sm:text-6xl xl:text-[4.6rem] leading-[1.04] tracking-tight text-white"
             >
               Power Up
               <br />
@@ -143,12 +143,12 @@ export default function HeroSection({
           </div>
 
           {/* Right Hero Showcase (Glowing Lime Ring + Interactive 3D Headphones + Pedestal) */}
-          <div className="lg:col-span-6 relative flex flex-col items-center justify-center">
+          <div className="lg:col-span-6 relative w-full max-w-full flex flex-col items-center justify-center overflow-hidden sm:overflow-visible">
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-              className="relative w-full max-w-[490px] aspect-square flex items-center justify-center"
+              className="relative w-full max-w-[330px] sm:max-w-[490px] aspect-square flex items-center justify-center"
             >
               {/* Outer Glowing Halo Ring */}
               <motion.div
@@ -207,7 +207,7 @@ export default function HeroSection({
             </motion.div>
 
             {/* Studio Pedestal */}
-            <div className="relative -mt-10 w-[78%] max-w-[390px] h-14 sm:h-16 rounded-t-[100%] rounded-b-xl pedestal-top pointer-events-none" />
+            <div className="relative -mt-8 sm:-mt-10 w-[80%] max-w-[390px] h-12 sm:h-16 rounded-t-[100%] rounded-b-xl pedestal-top pointer-events-none" />
           </div>
         </div>
       </div>

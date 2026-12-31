@@ -115,7 +115,7 @@ export default function Navbar({
             : 'bg-transparent pt-5 pb-3'
         }`}
       >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         {/* Top Wordmark Row (matching reference hero vibe on top of page) */}
         {!scrolled && (
           <div className="flex items-center justify-center mb-3">
@@ -130,13 +130,13 @@ export default function Navbar({
         )}
 
         {/* Main Bar */}
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-2 sm:gap-3 min-w-0">
           {/* Brand Compact on scroll / mobile */}
-          <div className="flex items-center gap-2 lg:min-w-[160px]">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 lg:min-w-[160px]">
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="lg:hidden p-2 rounded-full emerald-glass text-white hover:text-[#c7f464]"
+              className="lg:hidden p-2 rounded-full emerald-glass text-white hover:text-[#c7f464] shrink-0"
               aria-label="Toggle menu"
             >
               {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
@@ -144,12 +144,12 @@ export default function Navbar({
             <button
               type="button"
               onClick={() => onNavigate('home')}
-              className={`font-display font-extrabold tracking-[0.18em] text-sm sm:text-base text-white hover:text-[#c7f464] transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`font-display font-extrabold tracking-[0.12em] sm:tracking-[0.18em] text-xs sm:text-base text-white hover:text-[#c7f464] transition-all cursor-pointer flex items-center gap-1 sm:gap-1.5 truncate ${
                 !scrolled ? 'lg:opacity-0 lg:pointer-events-none' : 'opacity-100'
               }`}
             >
-              <Sparkles size={15} className="text-[#c7f464]" />
-              <span>ODDAWURLD</span>
+              <Sparkles size={14} className="text-[#c7f464] shrink-0" />
+              <span className="truncate">ODDAWURLD</span>
             </button>
           </div>
 
@@ -186,33 +186,33 @@ export default function Navbar({
           </nav>
 
           {/* Right Action Icons (Cart, Wishlist, Account) */}
-          <div className="flex items-center gap-2 sm:gap-2.5 lg:min-w-[160px] justify-end">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 lg:min-w-[160px] justify-end shrink-0">
             {/* Search Trigger */}
             <button
               type="button"
               onClick={() => setSearchOpen((v) => !v)}
-              className="p-2.5 rounded-full emerald-glass text-white/90 hover:text-[#c7f464] hover:border-[#c7f464]/40 transition-all cursor-pointer"
+              className="p-2 sm:p-2.5 rounded-full emerald-glass text-white/90 hover:text-[#c7f464] hover:border-[#c7f464]/40 transition-all cursor-pointer"
               aria-label="Search products"
               title="Search gadgets"
             >
-              <Search size={18} />
+              <Search size={17} />
             </button>
 
             {/* Cart */}
             <button
               type="button"
               onClick={onOpenCart}
-              className="relative p-2.5 rounded-full emerald-glass text-white/90 hover:text-[#c7f464] hover:border-[#c7f464]/40 transition-all cursor-pointer"
+              className="relative p-2 sm:p-2.5 rounded-full emerald-glass text-white/90 hover:text-[#c7f464] hover:border-[#c7f464]/40 transition-all cursor-pointer"
               aria-label="Shopping cart"
             >
-              <ShoppingBag size={18} />
+              <ShoppingBag size={17} />
               <AnimatePresence mode="popLayout">
                 <motion.span
                   key={cartSummary.totalItems}
                   initial={{ scale: 0.4, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   exit={{ scale: 0.4, opacity: 0 }}
-                  className="absolute -top-1 -right-1 min-w-[19px] h-[19px] px-1 rounded-full bg-[#c7f464] text-[#061812] text-[11px] font-bold flex items-center justify-center shadow"
+                  className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#c7f464] text-[#061812] text-[10px] font-bold flex items-center justify-center shadow"
                 >
                   {cartSummary.totalItems}
                 </motion.span>
@@ -223,10 +223,10 @@ export default function Navbar({
             <button
               type="button"
               onClick={onOpenWishlist}
-              className="relative p-2.5 rounded-full emerald-glass text-white/90 hover:text-[#c7f464] hover:border-[#c7f464]/40 transition-all cursor-pointer"
+              className="relative p-2 sm:p-2.5 rounded-full emerald-glass text-white/90 hover:text-[#c7f464] hover:border-[#c7f464]/40 transition-all cursor-pointer"
               aria-label="Wishlist"
             >
-              <Heart size={18} />
+              <Heart size={17} />
               {wishlist.length > 0 && (
                 <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-white text-[#061812] text-[10px] font-bold flex items-center justify-center">
                   {wishlist.length}
@@ -335,9 +335,9 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={() => onOpenAuth('login')}
-                className="lime-button px-3.5 sm:px-4 py-2 rounded-full text-xs font-extrabold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="lime-button px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-extrabold flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <LogIn size={14} />
+                <LogIn size={13} />
                 <span>Login</span>
               </button>
             )}

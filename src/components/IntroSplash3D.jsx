@@ -267,7 +267,7 @@ export default function IntroSplash3D({ onComplete }) {
                     delay: 0.15 + i * 0.055,
                     ease: [0.22, 1, 0.36, 1],
                   }}
-                  className="font-display font-extrabold text-3xl sm:text-5xl tracking-[0.16em] text-white drop-shadow-[0_0_25px_rgba(199,244,100,0.28)]"
+                  className="font-display font-extrabold text-2xl sm:text-5xl tracking-[0.08em] sm:tracking-[0.16em] text-white drop-shadow-[0_0_25px_rgba(199,244,100,0.28)]"
                 >
                   {ch}
                 </motion.span>

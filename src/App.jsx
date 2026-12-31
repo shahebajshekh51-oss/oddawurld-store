@@ -105,12 +105,12 @@ export default function App() {
   const bannerProduct = products.find((p) => p.id === 'odda-airpods-lite') || products[1];
 
   return (
-    <div className="min-h-screen flex flex-col text-white">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip flex flex-col text-white">
       {/* 3D Opening Splash Intro */}
       {showIntro && <IntroSplash3D onComplete={() => setShowIntro(false)} />}
 
       {/* Top Promo Marquee Strip */}
-      <div className="bg-[#c7f464] text-[#061812] text-[11px] font-extrabold tracking-widest uppercase py-1.5 overflow-hidden">
+      <div className="w-full max-w-full bg-[#c7f464] text-[#061812] text-[11px] font-extrabold tracking-widest uppercase py-1.5 overflow-hidden">
         <div className="flex whitespace-nowrap animate-marquee w-max">
           {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
             <span key={idx} className="mx-6 inline-flex items-center gap-2">
@@ -133,7 +133,7 @@ export default function App() {
       />
 
       {/* Main Content */}
-      <main className="flex-1">
+      <main className="flex-1 w-full max-w-full overflow-x-clip">
         <AnimatePresence mode="wait">
           {activeTab === 'home' && (
             <motion.div
