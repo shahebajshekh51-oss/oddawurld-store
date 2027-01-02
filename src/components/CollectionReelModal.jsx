@@ -5,6 +5,7 @@ import {
   ArrowRight,
   MousePointer2,
   Sparkles,
+  ChevronsUp,
   ChevronDown,
 } from 'lucide-react';
 import gsap from 'gsap';
@@ -244,7 +245,7 @@ export default function CollectionReelModal({ isOpen, onClose, onExplore }) {
           exit={{ scale: 0.95, opacity: 0 }}
           transition={{ type: 'spring', damping: 28, stiffness: 300 }}
           onClick={(e) => e.stopPropagation()}
-          className="relative w-full max-w-5xl h-[88vh] max-h-[680px] rounded-[28px] overflow-hidden border border-[#c7f464]/30 shadow-[0_30px_100px_rgba(0,0,0,0.85)] bg-gradient-to-br from-[#0b2a1f] via-[#061812] to-[#030e0a]"
+          className="relative w-full max-w-5xl h-[90vh] max-h-[700px] rounded-[28px] overflow-hidden border border-[#c7f464]/30 shadow-[0_30px_100px_rgba(0,0,0,0.85)] bg-gradient-to-br from-[#0b2a1f] via-[#061812] to-[#030e0a]"
         >
           {/* Ambient Emerald Glow */}
           <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#c7f464]/15 blur-[120px]" />
@@ -273,13 +274,13 @@ export default function CollectionReelModal({ isOpen, onClose, onExplore }) {
             </div>
           </div>
 
-          {/* Main 2-Column Stage */}
+          {/* Main Responsive Layout (Mobile: clean stacked uncut photo | Desktop: 2-column) */}
           <div
             ref={stageRef}
-            className="relative z-10 w-full h-full grid grid-cols-1 lg:grid-cols-12 pointer-events-none"
+            className="relative z-10 w-full h-full flex flex-col lg:grid lg:grid-cols-12 pointer-events-none"
           >
             {/* Left Copy Column */}
-            <div className="lg:col-span-5 order-2 lg:order-1 flex flex-col justify-end lg:justify-center p-5 sm:p-8 lg:pl-10 z-20 pointer-events-auto">
+            <div className="lg:col-span-5 order-2 lg:order-1 flex-1 flex flex-col justify-center px-5 pb-12 pt-1 sm:p-8 lg:pl-10 z-20 pointer-events-auto">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={chapter.id}
@@ -287,12 +288,12 @@ export default function CollectionReelModal({ isOpen, onClose, onExplore }) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -14 }}
                   transition={{ duration: 0.3 }}
-                  className="space-y-3"
+                  className="space-y-2 sm:space-y-3"
                 >
-                  <div className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#c7f464]">
+                  <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.22em] text-[#c7f464]">
                     {chapter.eyebrow}
                   </div>
-                  <h3 className="font-display font-extrabold text-3xl sm:text-4xl leading-[1.05] text-white">
+                  <h3 className="font-display font-extrabold text-2xl sm:text-4xl leading-[1.05] text-white">
                     {chapter.title}
                     <br />
                     <span className="font-script font-normal text-[#c7f464] text-[1.18em]">
@@ -302,15 +303,15 @@ export default function CollectionReelModal({ isOpen, onClose, onExplore }) {
                   <p className="text-xs sm:text-sm text-[#b7cbc2] leading-relaxed max-w-sm">
                     {chapter.desc}
                   </p>
-                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                    <span className="px-3 py-1 rounded-full bg-white/8 border border-white/15 text-[11px] font-semibold text-white">
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 pt-0.5">
+                    <span className="px-2.5 py-1 rounded-full bg-white/8 border border-white/15 text-[10px] sm:text-[11px] font-semibold text-white">
                       {chapter.tag}
                     </span>
-                    <span className="font-display font-extrabold text-base text-[#c7f464]">
+                    <span className="font-display font-extrabold text-sm sm:text-base text-[#c7f464]">
                       {chapter.price}
                     </span>
                     {chapter.mrp && (
-                      <span className="text-xs text-[#8ea59a] line-through">
+                      <span className="text-[11px] sm:text-xs text-[#8ea59a] line-through">
                         {chapter.mrp}
                       </span>
                     )}
@@ -319,23 +320,23 @@ export default function CollectionReelModal({ isOpen, onClose, onExplore }) {
               </AnimatePresence>
 
               {/* CTA & Next Chapter */}
-              <div className="mt-5 flex flex-wrap items-center gap-3">
+              <div className="mt-4 sm:mt-5 flex flex-wrap items-center gap-2.5 sm:gap-3">
                 <button
                   type="button"
                   onClick={() => {
                     onClose?.();
                     onExplore?.();
                   }}
-                  className="lime-button px-6 py-3 rounded-full font-display font-bold text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer"
+                  className="lime-button px-5 py-2.5 sm:px-6 sm:py-3 rounded-full font-display font-bold text-[11px] sm:text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer"
                 >
                   <span>Explore New Arrivals</span>
-                  <ArrowRight size={15} />
+                  <ArrowRight size={14} />
                 </button>
                 {activeChapter < STORY_CHAPTERS.length - 1 && (
                   <button
                     type="button"
                     onClick={() => jumpToChapter(activeChapter + 1)}
-                    className="px-4 py-2.5 rounded-full border border-white/15 bg-black/35 text-xs font-semibold text-white/90 hover:border-[#c7f464] hover:text-[#c7f464] flex items-center gap-1 cursor-pointer transition-colors"
+                    className="px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full border border-white/15 bg-black/35 text-[11px] sm:text-xs font-semibold text-white/90 hover:border-[#c7f464] hover:text-[#c7f464] flex items-center gap-1 cursor-pointer transition-colors"
                   >
                     <span>Next</span>
                     <ChevronDown size={14} />
@@ -344,7 +345,7 @@ export default function CollectionReelModal({ isOpen, onClose, onExplore }) {
               </div>
 
               {/* Chapter Progress Pills */}
-              <div className="mt-5 flex items-center gap-2">
+              <div className="mt-4 sm:mt-5 flex items-center gap-2">
                 {STORY_CHAPTERS.map((c, idx) => (
                   <button
                     key={c.id}
@@ -364,19 +365,19 @@ export default function CollectionReelModal({ isOpen, onClose, onExplore }) {
               </div>
             </div>
 
-            {/* Right Real-Photo 3D Cursor-Following Showcase */}
-            <div className="lg:col-span-7 order-1 lg:order-2 relative flex items-center justify-center pt-14 lg:pt-0 px-6 lg:pr-10 h-[44%] sm:h-[50%] lg:h-full">
+            {/* Right Real-Photo 3D Cursor-Following Showcase (100% uncut on mobile!) */}
+            <div className="lg:col-span-7 order-1 lg:order-2 relative shrink-0 flex items-center justify-center pt-14 pb-2 lg:pt-0 lg:pb-0 px-5 lg:pr-10 lg:h-full">
               {/* Outer 3D Parallax Halo Ring */}
               <div
                 ref={ringOuterRef}
-                className="pointer-events-none absolute w-[260px] h-[260px] sm:w-[390px] sm:h-[390px] rounded-full border border-dashed border-[#c7f464]/35 shadow-[0_0_60px_rgba(199,244,100,0.12)]"
+                className="pointer-events-none absolute w-[225px] h-[225px] sm:w-[360px] sm:h-[360px] lg:w-[390px] lg:h-[390px] rounded-full border border-dashed border-[#c7f464]/35 shadow-[0_0_60px_rgba(199,244,100,0.12)]"
               />
 
               {/* Main 3D Tilt Photo Card */}
               <div
                 ref={cardRef}
                 style={{ transformStyle: 'preserve-3d', willChange: 'transform' }}
-                className="relative w-full max-w-[300px] sm:max-w-[390px] aspect-square rounded-[28px] overflow-hidden border border-[#c7f464]/35 shadow-[0_32px_90px_rgba(0,0,0,0.75)] bg-[#061812]"
+                className="relative w-[min(68vw,255px)] sm:w-[330px] lg:w-full lg:max-w-[390px] aspect-square rounded-[24px] sm:rounded-[28px] overflow-hidden border border-[#c7f464]/35 shadow-[0_28px_80px_rgba(0,0,0,0.75)] bg-[#061812]"
               >
                 {STORY_CHAPTERS.map((ch, idx) => (
                   <img
@@ -386,7 +387,11 @@ export default function CollectionReelModal({ isOpen, onClose, onExplore }) {
                     }}
                     src={ch.image}
                     alt={ch.tag}
-                    className="absolute inset-0 w-full h-full object-cover"
+                    className={`absolute inset-0 w-full h-full bg-[#061812] ${
+                      ch.id === 'collection'
+                        ? 'object-contain p-1.5'
+                        : 'object-contain sm:object-cover'
+                    }`}
                   />
                 ))}
 
@@ -397,8 +402,8 @@ export default function CollectionReelModal({ isOpen, onClose, onExplore }) {
                 />
 
                 {/* Bottom Glass Spec Overlay */}
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-[#04120d]/90 via-[#04120d]/45 to-transparent">
-                  <div className="text-[10px] font-bold uppercase tracking-widest text-[#c7f464]">
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3 sm:p-4 bg-gradient-to-t from-[#04120d]/92 via-[#04120d]/45 to-transparent">
+                  <div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#c7f464]">
                     {chapter.spec}
                   </div>
                 </div>
@@ -414,6 +419,41 @@ export default function CollectionReelModal({ isOpen, onClose, onExplore }) {
               </div>
             </div>
           </div>
+
+          {/* Animated "Swipe / Scroll Up" Hint Indicator (guides every user!) */}
+          <AnimatePresence>
+            {activeChapter < STORY_CHAPTERS.length - 1 && (
+              <motion.button
+                key="swipe-up-hint"
+                type="button"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 10 }}
+                onClick={() => jumpToChapter(activeChapter + 1)}
+                className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#061812]/88 border border-[#c7f464]/45 shadow-[0_0_24px_rgba(199,244,100,0.22)] backdrop-blur cursor-pointer"
+              >
+                <motion.span
+                  animate={{ y: [3, -3, 3] }}
+                  transition={{ duration: 1.25, repeat: Infinity, ease: 'easeInOut' }}
+                  className="text-[#c7f464] flex items-center"
+                >
+                  <ChevronsUp size={15} strokeWidth={2.8} />
+                </motion.span>
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-[#e6f5ee] whitespace-nowrap">
+                  <span className="sm:hidden">Swipe Up for Next Gadget</span>
+                  <span className="hidden sm:inline">Scroll Up / Down for Next Gadget</span>
+                </span>
+                {/* Subtle animated touch/wheel pill */}
+                <span className="w-3.5 h-5 rounded-full border border-[#c7f464]/70 flex items-center justify-center overflow-hidden">
+                  <motion.span
+                    animate={{ y: [5, -5, 5], opacity: [0.4, 1, 0.4] }}
+                    transition={{ duration: 1.25, repeat: Infinity, ease: 'easeInOut' }}
+                    className="w-1 h-1.5 rounded-full bg-[#c7f464]"
+                  />
+                </span>
+              </motion.button>
+            )}
+          </AnimatePresence>
 
           {/* Invisible GSAP ScrollTrigger Track */}
           <div
