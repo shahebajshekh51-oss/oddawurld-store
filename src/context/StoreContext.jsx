@@ -11,6 +11,7 @@ import {
   fbSignUp,
   fbLogin,
   fbGoogleLogin,
+  fbSavePhoneEmailUser,
   fbSendPhoneOtp,
   fbVerifyPhoneOtp,
   fbLogout,
@@ -764,11 +765,43 @@ export function StoreProvider({ children }) {
     }
   };
 
-  const loginWithPhoneEmail = ({ phone, name }) => {
+  const loginWithPhoneEmail = async ({ phone, name, countryCode = '+91' }) => {
     const cleanPhone = (phone || '').trim();
     if (!cleanPhone) {
       return { ok: false, message: 'Verified phone number missing.' };
     }
+
+    // Try saving to Firebase Firestore via Anonymous Auth session first
+    if (isFirebaseConfigured) {
+      try {
+        const loaded = await fbSavePhoneEmailUser({
+          phone: cleanPhone,
+          name,
+          countryCode,
+        });
+        if (loaded) {
+          const userKey = loaded.profile.uid || cleanPhone;
+          setUser({ ...loaded.profile, provider: 'phone.email' });
+          setWishlist(loaded.wishlist || []);
+          setUserDataByEmail((prev) => ({
+            ...prev,
+            [userKey]: {
+              addresses: loaded.addresses || [],
+              orders: loaded.orders || [],
+              pincode: loaded.pincode || '',
+            },
+          }));
+          showToast(`Verified & saved to Firebase: ${cleanPhone} 🎉`);
+          return { ok: true };
+        }
+      } catch (err) {
+        if (err?.code === 'auth/admin-restricted-operation' || err?.code === 'auth/operation-not-allowed') {
+          showToast('Enable "Anonymous" in Firebase Auth to sync phone users to Firestore', 'info');
+        }
+      }
+    }
+
+    // Graceful localStorage fallback
     const existing = accounts.find((a) => a.phone === cleanPhone);
     const displayName =
       existing?.name || name || `User ${cleanPhone.slice(-4)}`;

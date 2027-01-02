@@ -120,13 +120,18 @@ export default function AuthModal({ isOpen, initialMode = 'login', onClose }) {
   };
 
   const handlePhoneEmailVerified = useCallback(
-    (verifiedData) => {
+    async (verifiedData) => {
       setError('');
-      const res = loginWithPhoneEmail(verifiedData);
-      if (res.ok) {
-        onClose();
-      } else {
-        setError(res.message);
+      setSubmitting(true);
+      try {
+        const res = await loginWithPhoneEmail(verifiedData);
+        if (res.ok) {
+          onClose();
+        } else {
+          setError(res.message);
+        }
+      } finally {
+        setSubmitting(false);
       }
     },
     [loginWithPhoneEmail, onClose]

@@ -3,6 +3,7 @@ import {
   signInWithEmailAndPassword,
   signInWithPhoneNumber,
   signInWithPopup,
+  signInAnonymously,
   GoogleAuthProvider,
   RecaptchaVerifier,
   signOut,
@@ -85,6 +86,57 @@ export async function fbGoogleLogin() {
         wishlist: [],
         pincode: '',
         createdAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  }
+
+  return fbLoadUserProfile(fbUser);
+}
+
+/**
+ * Save a Phone.Email-verified user into Firebase Auth (Anonymous session) + Firestore `users/{uid}`
+ * Works seamlessly with strict Firestore Security Rules (`request.auth.uid == userId`).
+ */
+export async function fbSavePhoneEmailUser({ phone, name, countryCode = '+91' }) {
+  if (!isFirebaseConfigured) throw new Error('Firebase is not configured');
+
+  let fbUser = auth.currentUser;
+  if (!fbUser) {
+    const cred = await signInAnonymously(auth);
+    fbUser = cred.user;
+  }
+
+  const userRef = doc(db, 'users', fbUser.uid);
+  const snap = await getDoc(userRef);
+
+  if (!snap.exists()) {
+    await setDoc(
+      userRef,
+      {
+        uid: fbUser.uid,
+        name: name || `User ${phone.slice(-4)}`,
+        email: '',
+        phone,
+        countryCode,
+        provider: 'phone.email',
+        superCoins: 100,
+        addresses: [],
+        wishlist: [],
+        pincode: '',
+        createdAt: serverTimestamp(),
+        lastLoginAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  } else {
+    await setDoc(
+      userRef,
+      {
+        phone,
+        countryCode,
+        provider: 'phone.email',
+        lastLoginAt: serverTimestamp(),
       },
       { merge: true }
     );
