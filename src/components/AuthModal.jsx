@@ -50,6 +50,28 @@ export default function AuthModal({ isOpen, initialMode = 'login', onClose }) {
     password: '',
   });
 
+  const handlePhoneEmailVerified = useCallback(
+    async (verifiedData) => {
+      setError('');
+      setSubmitting(true);
+      try {
+        const res = await loginWithPhoneEmail(verifiedData);
+        if (res.ok) {
+          onClose();
+        } else {
+          setError(res.message);
+        }
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [loginWithPhoneEmail, onClose]
+  );
+
+  const handlePhoneEmailError = useCallback((msg) => {
+    setError(msg || 'Phone verification failed.');
+  }, []);
+
   if (!isOpen) return null;
 
   const switchMode = (next) => {
@@ -118,28 +140,6 @@ export default function AuthModal({ isOpen, initialMode = 'login', onClose }) {
       setSubmitting(false);
     }
   };
-
-  const handlePhoneEmailVerified = useCallback(
-    async (verifiedData) => {
-      setError('');
-      setSubmitting(true);
-      try {
-        const res = await loginWithPhoneEmail(verifiedData);
-        if (res.ok) {
-          onClose();
-        } else {
-          setError(res.message);
-        }
-      } finally {
-        setSubmitting(false);
-      }
-    },
-    [loginWithPhoneEmail, onClose]
-  );
-
-  const handlePhoneEmailError = useCallback((msg) => {
-    setError(msg || 'Phone verification failed.');
-  }, []);
 
   const handleGoogleLogin = async () => {
     setError('');
