@@ -16,6 +16,7 @@ import AccountModal from './components/AccountModal';
 import AuthModal from './components/AuthModal';
 import CompareBarAndModal from './components/CompareBarAndModal';
 import IntroSplash3D from './components/IntroSplash3D';
+import CollectionReelModal from './components/CollectionReelModal';
 import { AboutSection, ContactSection } from './components/AboutAndContact';
 import Footer from './components/Footer';
 
@@ -283,63 +284,12 @@ export default function App() {
       {/* Compare Bar + Side-by-side Table */}
       <CompareBarAndModal />
 
-      {/* Watch Collection Showcase Modal */}
-      <AnimatePresence>
-        {videoModalOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setVideoModalOpen(false)}
-            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4"
-          >
-            <motion.div
-              initial={{ scale: 0.92, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.94, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-3xl rounded-3xl overflow-hidden emerald-glass-strong border border-[#c7f464]/30 shadow-2xl"
-            >
-              <button
-                type="button"
-                onClick={() => setVideoModalOpen(false)}
-                className="absolute top-4 right-4 z-20 p-2 rounded-full bg-black/60 text-white hover:text-[#c7f464] cursor-pointer"
-              >
-                <X size={18} />
-              </button>
-              <div className="relative aspect-video bg-[#04110c] flex items-center justify-center overflow-hidden">
-                <img
-                  src={HERO_PRODUCT_IMAGE}
-                  alt="ODDAWURLD Collection Showcase"
-                  className="w-full h-full object-cover opacity-55 scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#061812] via-[#061812]/30 to-transparent" />
-                <div className="relative z-10 text-center px-6 space-y-3">
-                  <div className="w-16 h-16 mx-auto rounded-full bg-[#c7f464] text-[#061812] flex items-center justify-center shadow-[0_0_40px_rgba(199,244,100,0.5)]">
-                    <Play size={26} className="fill-current ml-1" />
-                  </div>
-                  <h3 className="font-display font-extrabold text-2xl sm:text-3xl text-white">
-                    ODDAWURLD 2026 Emerald Edition
-                  </h3>
-                  <p className="text-xs sm:text-sm text-[#c7dbd2] max-w-md mx-auto">
-                    Precision audio, titanium wearables, 5G flagships &amp; pro gaming gear — engineered with studio aesthetics.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setVideoModalOpen(false);
-                      handleNavigate('new');
-                    }}
-                    className="mt-2 lime-button px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider cursor-pointer"
-                  >
-                    Explore New Arrivals
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Interactive 3D + GSAP ScrollTrigger Watch Collection Reel Modal */}
+      <CollectionReelModal
+        isOpen={videoModalOpen}
+        onClose={() => setVideoModalOpen(false)}
+        onExplore={() => handleNavigate('new')}
+      />
 
       {/* Mount point for Firebase invisible reCAPTCHA (outside modal so it never overlaps buttons) */}
       <div id="recaptcha-container" />
