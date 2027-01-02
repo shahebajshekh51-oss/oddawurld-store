@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -16,6 +16,7 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import PhoneEmailButton from './PhoneEmailButton';
 
 const COUNTRY_CODES = [
   { code: '+91', label: '🇮🇳 +91' },
@@ -25,8 +26,14 @@ const COUNTRY_CODES = [
 ];
 
 export default function AuthModal({ isOpen, initialMode = 'login', onClose }) {
-  const { loginUser, loginWithGoogle, sendPhoneOtp, verifyPhoneOtp, registerUser } =
-    useStore();
+  const {
+    loginUser,
+    loginWithGoogle,
+    loginWithPhoneEmail,
+    sendPhoneOtp,
+    verifyPhoneOtp,
+    registerUser,
+  } = useStore();
   const [mode, setMode] = useState(initialMode); // 'login' | 'signup'
   const [loginMethod, setLoginMethod] = useState('phone'); // 'phone' | 'email'
   const [countryCode, setCountryCode] = useState('+91');
@@ -111,6 +118,23 @@ export default function AuthModal({ isOpen, initialMode = 'login', onClose }) {
       setSubmitting(false);
     }
   };
+
+  const handlePhoneEmailVerified = useCallback(
+    (verifiedData) => {
+      setError('');
+      const res = loginWithPhoneEmail(verifiedData);
+      if (res.ok) {
+        onClose();
+      } else {
+        setError(res.message);
+      }
+    },
+    [loginWithPhoneEmail, onClose]
+  );
+
+  const handlePhoneEmailError = useCallback((msg) => {
+    setError(msg || 'Phone verification failed.');
+  }, []);
 
   const handleGoogleLogin = async () => {
     setError('');
@@ -258,6 +282,19 @@ export default function AuthModal({ isOpen, initialMode = 'login', onClose }) {
               </svg>
               <span>Continue with Google</span>
             </button>
+
+            {/* Official Phone.Email REAL SMS OTP Button */}
+            {mode === 'login' && (
+              <div className="space-y-1.5">
+                <PhoneEmailButton
+                  onVerified={handlePhoneEmailVerified}
+                  onError={handlePhoneEmailError}
+                />
+                <div className="text-center text-[10px] text-[#9cb3a8]">
+                  ⚡ Instant Real SMS OTP · Free via Phone.Email
+                </div>
+              </div>
+            )}
 
             <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-widest text-[#8ea59a]">
               <span className="flex-1 h-[1px] bg-white/10" />

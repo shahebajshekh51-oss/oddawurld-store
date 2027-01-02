@@ -764,6 +764,49 @@ export function StoreProvider({ children }) {
     }
   };
 
+  const loginWithPhoneEmail = ({ phone, name }) => {
+    const cleanPhone = (phone || '').trim();
+    if (!cleanPhone) {
+      return { ok: false, message: 'Verified phone number missing.' };
+    }
+    const existing = accounts.find((a) => a.phone === cleanPhone);
+    const displayName =
+      existing?.name || name || `User ${cleanPhone.slice(-4)}`;
+    const coins = existing?.superCoins ?? 100;
+
+    if (!existing) {
+      setAccounts((prev) => [
+        ...prev,
+        {
+          name: displayName,
+          email: '',
+          phone: cleanPhone,
+          password: '',
+          superCoins: 100,
+        },
+      ]);
+      setUserDataByEmail((prev) => ({
+        ...prev,
+        [cleanPhone]: prev[cleanPhone] || {
+          addresses: [],
+          orders: [],
+          pincode: '',
+        },
+      }));
+    }
+
+    setUser({
+      name: displayName,
+      email: existing?.email || '',
+      phone: cleanPhone,
+      superCoins: coins,
+      isSignedIn: true,
+      provider: 'phone.email',
+    });
+    showToast(`Phone verified! Logged in as ${cleanPhone} 🎉`);
+    return { ok: true };
+  };
+
   const logoutUser = () => {
     if (isFirebaseConfigured) {
       fbLogout().catch(() => {});
@@ -820,6 +863,7 @@ export function StoreProvider({ children }) {
         setUser,
         loginUser,
         loginWithGoogle,
+        loginWithPhoneEmail,
         sendPhoneOtp,
         verifyPhoneOtp,
         registerUser,
