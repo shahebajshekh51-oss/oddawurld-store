@@ -163,42 +163,25 @@ export default function CollectionReelModal({ isOpen, onClose, onExplore }) {
     };
     animate3D();
 
-    // --- GSAP SCROLLTRIGGER STORY REEL (Smooth Photo Crossfade & Zoom) ---
-    const imgs = imgRefs.current.filter(Boolean);
-    imgs.forEach((el, i) => {
-      gsap.set(el, {
-        opacity: i === 0 ? 1 : 0,
-        scale: i === 0 ? 1 : 1.12,
-        y: i === 0 ? 0 : 28,
-      });
-    });
-
+    // --- GSAP SCROLLTRIGGER STORY REEL (drives active chapter cleanly — zero ghost overlap!) ---
     const storyTl = gsap.timeline({
       scrollTrigger: {
         trigger: track,
         scroller,
         start: 'top top',
         end: 'bottom bottom',
-        scrub: 0.55,
+        scrub: 0.45,
         onUpdate: (self) => {
           const p = self.progress;
           setScrollPct(Math.round(p * 100));
           setActiveChapter(
-            Math.min(STORY_CHAPTERS.length - 1, Math.floor(p * STORY_CHAPTERS.length))
+            Math.min(
+              STORY_CHAPTERS.length - 1,
+              Math.floor(p * STORY_CHAPTERS.length)
+            )
           );
         },
       },
-    });
-
-    STORY_CHAPTERS.forEach((_, idx) => {
-      if (idx === STORY_CHAPTERS.length - 1) return;
-      const cur = imgs[idx];
-      const next = imgs[idx + 1];
-      if (!cur || !next) return;
-
-      storyTl
-        .to(cur, { opacity: 0, scale: 0.94, y: -24, duration: 1 }, idx)
-        .to(next, { opacity: 1, scale: 1, y: 0, duration: 1 }, idx);
     });
 
     if (ringOuter) {
@@ -274,13 +257,13 @@ export default function CollectionReelModal({ isOpen, onClose, onExplore }) {
             </div>
           </div>
 
-          {/* Main Responsive Layout (Mobile: clean stacked uncut photo | Desktop: 2-column) */}
+          {/* Main Responsive Layout (Desktop: Left Details | Center Slide-Up Hint | Right 3D Product) */}
           <div
             ref={stageRef}
             className="relative z-10 w-full h-full flex flex-col lg:grid lg:grid-cols-12 pointer-events-none"
           >
             {/* Left Copy Column */}
-            <div className="lg:col-span-5 order-2 lg:order-1 flex-1 flex flex-col justify-center px-5 pb-12 pt-1 sm:p-8 lg:pl-10 z-20 pointer-events-auto">
+            <div className="lg:col-span-5 order-3 lg:order-1 flex-1 flex flex-col justify-center px-5 pb-6 pt-1 sm:p-8 lg:pl-10 z-20 pointer-events-auto">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={chapter.id}
@@ -365,8 +348,48 @@ export default function CollectionReelModal({ isOpen, onClose, onExplore }) {
               </div>
             </div>
 
-            {/* Right Real-Photo 3D Cursor-Following Showcase (100% uncut on mobile!) */}
-            <div className="lg:col-span-7 order-1 lg:order-2 relative shrink-0 flex items-center justify-center pt-14 pb-2 lg:pt-0 lg:pb-0 px-5 lg:pr-10 lg:h-full">
+            {/* Center Animated Slide-Up Rail (right between Details & Product!) */}
+            <div className="lg:col-span-1 order-2 flex lg:flex-col items-center justify-center py-1 lg:py-0 z-20 pointer-events-auto">
+              <AnimatePresence>
+                {activeChapter < STORY_CHAPTERS.length - 1 && (
+                  <motion.button
+                    key="center-scroll-hint"
+                    type="button"
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    onClick={() => jumpToChapter(activeChapter + 1)}
+                    aria-label="Slide up for next product"
+                    className="group flex lg:flex-col items-center gap-2 lg:gap-2.5 px-3.5 py-1.5 lg:px-2 lg:py-3.5 rounded-full bg-[#061812]/80 border border-[#c7f464]/40 hover:border-[#c7f464] shadow-[0_0_24px_rgba(199,244,100,0.2)] backdrop-blur cursor-pointer transition-colors"
+                  >
+                    <motion.span
+                      animate={{ y: [3, -4, 3] }}
+                      transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
+                      className="text-[#c7f464]"
+                    >
+                      <ChevronsUp size={16} strokeWidth={2.8} />
+                    </motion.span>
+
+                    {/* Animated sliding track dot */}
+                    <span className="hidden lg:flex w-1 h-16 rounded-full bg-white/15 relative overflow-hidden justify-center">
+                      <motion.span
+                        animate={{ y: [50, -6, 50], opacity: [0.3, 1, 0.3] }}
+                        transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
+                        className="w-1 h-5 rounded-full bg-[#c7f464]"
+                      />
+                    </span>
+
+                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#dff2ea] lg:[writing-mode:vertical-rl] lg:rotate-180 whitespace-nowrap">
+                      <span className="lg:hidden">Swipe Up</span>
+                      <span className="hidden lg:inline">Slide Up</span>
+                    </span>
+                  </motion.button>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Right Real-Photo 3D Cursor-Following Showcase (razor-sharp single photo, ZERO ghost overlap!) */}
+            <div className="lg:col-span-6 order-1 lg:order-3 relative shrink-0 flex items-center justify-center pt-14 pb-1 lg:pt-0 lg:pb-0 px-5 lg:pr-10 lg:h-full">
               {/* Outer 3D Parallax Halo Ring */}
               <div
                 ref={ringOuterRef}
@@ -377,23 +400,24 @@ export default function CollectionReelModal({ isOpen, onClose, onExplore }) {
               <div
                 ref={cardRef}
                 style={{ transformStyle: 'preserve-3d', willChange: 'transform' }}
-                className="relative w-[min(68vw,255px)] sm:w-[330px] lg:w-full lg:max-w-[390px] aspect-square rounded-[24px] sm:rounded-[28px] overflow-hidden border border-[#c7f464]/35 shadow-[0_28px_80px_rgba(0,0,0,0.75)] bg-[#061812]"
+                className="relative w-[min(66vw,250px)] sm:w-[330px] lg:w-full lg:max-w-[390px] aspect-square rounded-[24px] sm:rounded-[28px] overflow-hidden border border-[#c7f464]/35 shadow-[0_28px_80px_rgba(0,0,0,0.75)] bg-[#061812]"
               >
-                {STORY_CHAPTERS.map((ch, idx) => (
-                  <img
-                    key={ch.id}
-                    ref={(el) => {
-                      imgRefs.current[idx] = el;
-                    }}
-                    src={ch.image}
-                    alt={ch.tag}
+                <AnimatePresence mode="wait">
+                  <motion.img
+                    key={chapter.id}
+                    src={chapter.image}
+                    alt={chapter.tag}
+                    initial={{ opacity: 0, y: 36, scale: 1.06 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -32, scale: 0.95 }}
+                    transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
                     className={`absolute inset-0 w-full h-full bg-[#061812] ${
-                      ch.id === 'collection'
+                      chapter.id === 'collection'
                         ? 'object-contain p-1.5'
                         : 'object-contain sm:object-cover'
                     }`}
                   />
-                ))}
+                </AnimatePresence>
 
                 {/* Dynamic Cursor Light Glare */}
                 <div
@@ -419,41 +443,6 @@ export default function CollectionReelModal({ isOpen, onClose, onExplore }) {
               </div>
             </div>
           </div>
-
-          {/* Animated "Swipe / Scroll Up" Hint Indicator (guides every user!) */}
-          <AnimatePresence>
-            {activeChapter < STORY_CHAPTERS.length - 1 && (
-              <motion.button
-                key="swipe-up-hint"
-                type="button"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 10 }}
-                onClick={() => jumpToChapter(activeChapter + 1)}
-                className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#061812]/88 border border-[#c7f464]/45 shadow-[0_0_24px_rgba(199,244,100,0.22)] backdrop-blur cursor-pointer"
-              >
-                <motion.span
-                  animate={{ y: [3, -3, 3] }}
-                  transition={{ duration: 1.25, repeat: Infinity, ease: 'easeInOut' }}
-                  className="text-[#c7f464] flex items-center"
-                >
-                  <ChevronsUp size={15} strokeWidth={2.8} />
-                </motion.span>
-                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-[#e6f5ee] whitespace-nowrap">
-                  <span className="sm:hidden">Swipe Up for Next Gadget</span>
-                  <span className="hidden sm:inline">Scroll Up / Down for Next Gadget</span>
-                </span>
-                {/* Subtle animated touch/wheel pill */}
-                <span className="w-3.5 h-5 rounded-full border border-[#c7f464]/70 flex items-center justify-center overflow-hidden">
-                  <motion.span
-                    animate={{ y: [5, -5, 5], opacity: [0.4, 1, 0.4] }}
-                    transition={{ duration: 1.25, repeat: Infinity, ease: 'easeInOut' }}
-                    className="w-1 h-1.5 rounded-full bg-[#c7f464]"
-                  />
-                </span>
-              </motion.button>
-            )}
-          </AnimatePresence>
 
           {/* Invisible GSAP ScrollTrigger Track */}
           <div
