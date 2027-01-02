@@ -100,7 +100,7 @@ export default function Footer({ onNavigate, onOpenOrders }) {
         </div>
 
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#8ea59a]">
-          <span>© 2026 ODDAWURLD Store. Built with React, Vite &amp; Framer Motion.</span>
+          <span>© 2027 ODDAWURLD Store. Built with React, Vite &amp; Framer Motion.</span>
           <div className="flex items-center gap-2">
             {['UPI', 'VISA', 'Mastercard', 'RuPay', 'COD'].map((p) => (
               <span

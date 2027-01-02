@@ -113,7 +113,7 @@ export default function HeroSection({
                     Watch Collection
                   </span>
                   <span className="block text-xs text-[#9cb3a8]">
-                    Play 2026 Drop Reel
+                    Play 2027 Drop Reel
                   </span>
                 </span>
               </button>

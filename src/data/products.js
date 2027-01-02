@@ -111,7 +111,7 @@ export const PRODUCTS = [
         id: 'r1',
         author: 'Aarav Sharma',
         rating: 5,
-        date: '14 Dec 2026',
+        date: '14 Dec 2027',
         title: 'Best ANC under ₹15k!',
         comment:
           'Copper hinges look insanely premium in real life. Cuts out metro noise completely and bass is tight without muddying vocals.',
@@ -121,7 +121,7 @@ export const PRODUCTS = [
         id: 'r2',
         author: 'Priya Verma',
         rating: 5,
-        date: '09 Dec 2026',
+        date: '09 Dec 2027',
         title: 'Battery never dies',
         comment:
           'Charged once on Monday and used it all week for calls and gym. Fast delivery too.',
@@ -188,7 +188,7 @@ export const PRODUCTS = [
         id: 'r3',
         author: 'Rohan Patel',
         rating: 5,
-        date: '19 Dec 2026',
+        date: '19 Dec 2027',
         title: 'Crisp sound, zero lag',
         comment:
           'White finish feels flagship grade. Gaming mode latency is genuinely unnoticeable in BGMI.',
@@ -354,7 +354,7 @@ export const PRODUCTS = [
         id: 'r4',
         author: 'Sneha Kulkarni',
         rating: 5,
-        date: '11 Dec 2026',
+        date: '11 Dec 2027',
         title: 'AMOLED screen is super bright',
         comment:
           'Easily readable in harsh sunlight. Battery actually lasts 11-12 days with AOD off.',
@@ -471,7 +471,7 @@ export const PRODUCTS = [
         id: 'r5',
         author: 'Vikram Mehta',
         rating: 5,
-        date: '22 Dec 2026',
+        date: '22 Dec 2027',
         title: 'Camera king in Forest Titanium',
         comment:
           '5x optical zoom portraits look DSLR sharp. Battery easily pushes 1.5 days of heavy use.',
@@ -681,7 +681,7 @@ export const PRODUCTS = [
         id: 'r6',
         author: 'Kabir Nair',
         rating: 5,
-        date: '16 Dec 2026',
+        date: '16 Dec 2027',
         title: 'Zero stick drift, super tactile',
         comment:
           'Triggers feel crisp for racing and shooters. Works plug-and-play on Windows 11.',
@@ -780,12 +780,12 @@ export const INITIAL_ADDRESSES = [
 
 export const INITIAL_ORDERS = [
   {
-    id: 'ODDA-2026-8841',
-    date: '27 Dec 2026',
+    id: 'ODDA-2027-8841',
+    date: '27 Dec 2027',
     status: 'Shipped',
     stepIndex: 2,
     paymentMethod: 'UPI (odda@upi)',
-    estimatedDelivery: '31 Dec 2026',
+    estimatedDelivery: '31 Dec 2027',
     address: INITIAL_ADDRESSES[0],
     items: [
       {
@@ -804,12 +804,12 @@ export const INITIAL_ORDERS = [
     coupon: 'FIRSTBUY',
   },
   {
-    id: 'ODDA-2026-7410',
-    date: '12 Dec 2026',
+    id: 'ODDA-2027-7410',
+    date: '12 Dec 2027',
     status: 'Delivered',
     stepIndex: 4,
     paymentMethod: 'Cash on Delivery',
-    estimatedDelivery: '16 Dec 2026',
+    estimatedDelivery: '16 Dec 2027',
     address: INITIAL_ADDRESSES[0],
     items: [
       {

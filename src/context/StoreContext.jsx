@@ -448,7 +448,7 @@ export function StoreProvider({ children }) {
 
     const deliveryDate = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
     const order = {
-      id: `ODDA-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+      id: `ODDA-2027-${Math.floor(1000 + Math.random() * 9000)}`,
       date: new Date().toLocaleDateString('en-GB', {
         day: '2-digit',
         month: 'short',
