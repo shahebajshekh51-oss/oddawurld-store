@@ -10,6 +10,7 @@ import { auth, isFirebaseConfigured } from '../firebase/config';
 import {
   fbSignUp,
   fbLogin,
+  fbGoogleLogin,
   fbSendPhoneOtp,
   fbVerifyPhoneOtp,
   fbLogout,
@@ -659,6 +660,52 @@ export function StoreProvider({ children }) {
     return { ok: true };
   };
 
+  const loginWithGoogle = async () => {
+    if (!isFirebaseConfigured) {
+      return {
+        ok: false,
+        message: 'Google Sign-In requires Firebase configuration.',
+      };
+    }
+    try {
+      const loaded = await fbGoogleLogin();
+      if (loaded) {
+        const userKey =
+          loaded.profile.uid ||
+          loaded.profile.email?.toLowerCase() ||
+          loaded.profile.phone;
+        setUser(loaded.profile);
+        setWishlist(loaded.wishlist || []);
+        setUserDataByEmail((prev) => ({
+          ...prev,
+          [userKey]: {
+            addresses: loaded.addresses || [],
+            orders: loaded.orders || [],
+            pincode: loaded.pincode || '',
+          },
+        }));
+        showToast(`Welcome, ${loaded.profile.name.split(' ')[0]}! 🎉`);
+        return { ok: true };
+      }
+      return { ok: false, message: 'Google sign-in failed.' };
+    } catch (err) {
+      if (err?.code === 'auth/popup-closed-by-user') {
+        return { ok: false, message: 'Google sign-in popup was closed.' };
+      }
+      if (err?.code === 'auth/operation-not-allowed') {
+        return {
+          ok: false,
+          message:
+            'Google Sign-In is OFF in Firebase. Enable Google in Authentication → Sign-in method.',
+        };
+      }
+      return {
+        ok: false,
+        message: err?.message || 'Google sign-in failed. Please try again.',
+      };
+    }
+  };
+
   const sendPhoneOtp = async (fullPhoneNumber, containerId) => {
     if (!isFirebaseConfigured) {
       return {
@@ -772,6 +819,7 @@ export function StoreProvider({ children }) {
         user,
         setUser,
         loginUser,
+        loginWithGoogle,
         sendPhoneOtp,
         verifyPhoneOtp,
         registerUser,

@@ -2,6 +2,8 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signInWithPhoneNumber,
+  signInWithPopup,
+  GoogleAuthProvider,
   RecaptchaVerifier,
   signOut,
   updateProfile,
@@ -53,6 +55,42 @@ export async function fbLogin(email, password) {
   if (!isFirebaseConfigured) throw new Error('Firebase is not configured');
   const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
   return fbLoadUserProfile(cred.user);
+}
+
+/**
+ * Sign in / Sign up using Google Account popup ("Choose an account")
+ */
+export async function fbGoogleLogin() {
+  if (!isFirebaseConfigured) throw new Error('Firebase is not configured');
+
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+
+  const cred = await signInWithPopup(auth, provider);
+  const fbUser = cred.user;
+  const userRef = doc(db, 'users', fbUser.uid);
+  const snap = await getDoc(userRef);
+
+  if (!snap.exists()) {
+    await setDoc(
+      userRef,
+      {
+        uid: fbUser.uid,
+        name: fbUser.displayName || fbUser.email?.split('@')[0] || 'User',
+        email: fbUser.email || '',
+        phone: fbUser.phoneNumber || '',
+        photoURL: fbUser.photoURL || '',
+        superCoins: 100,
+        addresses: [],
+        wishlist: [],
+        pincode: '',
+        createdAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  }
+
+  return fbLoadUserProfile(fbUser);
 }
 
 /**
@@ -173,6 +211,7 @@ export async function fbLoadUserProfile(fbUser) {
       name: data.name || fbUser.displayName || 'User',
       email: data.email || fbUser.email || '',
       phone: data.phone || fbUser.phoneNumber || '',
+      photoURL: data.photoURL || fbUser.photoURL || '',
       superCoins: data.superCoins ?? 100,
       isSignedIn: true,
     },

@@ -243,9 +243,18 @@ export default function Navbar({
                   className="flex items-center gap-2 p-1.5 sm:pl-2 sm:pr-3 sm:py-1.5 rounded-full emerald-glass text-white/95 hover:border-[#c7f464]/50 transition-all cursor-pointer"
                   aria-label="Account menu"
                 >
-                  <span className="w-7 h-7 rounded-full bg-[#c7f464] text-[#061812] text-xs font-extrabold flex items-center justify-center">
-                    {user.name?.[0] || 'U'}
-                  </span>
+                  {user.photoURL ? (
+                    <img
+                      src={user.photoURL}
+                      alt={user.name || 'User'}
+                      referrerPolicy="no-referrer"
+                      className="w-7 h-7 rounded-full object-cover border border-[#c7f464]/60"
+                    />
+                  ) : (
+                    <span className="w-7 h-7 rounded-full bg-[#c7f464] text-[#061812] text-xs font-extrabold flex items-center justify-center">
+                      {user.name?.[0] || 'U'}
+                    </span>
+                  )}
                   <span className="hidden xl:inline text-xs font-semibold max-w-[96px] truncate">
                     {user.name?.split(' ')[0]}
                   </span>
